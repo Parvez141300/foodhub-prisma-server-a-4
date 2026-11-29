@@ -1,6 +1,6 @@
 import { MealWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma";
-import { IGetAllOrQueryUserCartPayload } from "./cart.interface";
+import { IDeleteUserCartItemPayload, IGetAllOrQueryUserCartPayload } from "./cart.interface";
 
 const getAllOrQueryUserCartFromDB = async (userId: string, payload: IGetAllOrQueryUserCartPayload) => {
     const { search, page, limit, skip, sort_by, sort_order } = payload;
@@ -153,7 +153,9 @@ const createCartInDB = async (payload: {
     }
 }
 
-const deleteCartItemFromDB = async ({ cartId, user_id, meal_id }: { cartId: string, user_id: string, meal_id: string }) => {
+const deleteCartItemFromDB = async (
+    { cart_id, user_id, meal_id }: IDeleteUserCartItemPayload
+) => {
     const isExistingUser = await prisma.user.findUnique({
         where: {
             id: user_id,
@@ -166,7 +168,7 @@ const deleteCartItemFromDB = async ({ cartId, user_id, meal_id }: { cartId: stri
 
     const isExistingCart = await prisma.cart.findUnique({
         where: {
-            id: cartId,
+            id: cart_id,
         },
     });
     if (!isExistingCart) {
@@ -187,7 +189,7 @@ const deleteCartItemFromDB = async ({ cartId, user_id, meal_id }: { cartId: stri
     const deleteCartItem = await prisma.cartItem.delete({
         where: {
             cart_id_meal_id: {
-                cart_id: cartId,
+                cart_id: cart_id,
                 meal_id: meal_id,
             }
         }

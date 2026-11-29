@@ -6,3 +6,9 @@ export interface IGetAllOrQueryUserCartPayload {
     sort_by: string;
     sort_order: string;
 }
+
+export interface IDeleteUserCartItemPayload {
+    cart_id: string;
+    user_id: string;
+    meal_id: string;
+}

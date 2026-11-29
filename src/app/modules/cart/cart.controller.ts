@@ -29,9 +29,14 @@ const createCart: RequestHandler = catchAsync(async (req, res) => {
 
 const deleteCartItem: RequestHandler = catchAsync(async (req, res) => {
     const { cartId } = req.params;
-    const { user_id, meal_id } = req.body;
+    const userId = req.user?.id;
+    const { meal_id } = req.body;
 
-    const result = await cartService.deleteCartItemFromDB({ cartId: cartId as string, user_id, meal_id });
+    const result = await cartService.deleteCartItemFromDB({
+        cart_id: cartId as string,
+        user_id: userId as string,
+        meal_id
+    });
     res.status(200).json(result);
 });
 

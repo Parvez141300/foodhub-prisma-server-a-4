@@ -53,6 +53,7 @@ const getAllOrQueryUserOrders: RequestHandler = async (req, res) => {
         res.status(500).json({ message: error.message || "Internal server error" });
     }
 };
+
 const getOrderDetails: RequestHandler = async (req, res) => {
     try {
         const { orderId } = req.params;

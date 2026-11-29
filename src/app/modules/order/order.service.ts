@@ -1,5 +1,5 @@
 
-import { Order_Status } from "../../../generated/prisma/enums";
+import { Order_Status, Payment_Gateway, Payment_Status } from "../../../generated/prisma/enums";
 import { OrderWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma";
 import { IGetAllOrQueryOrderPayload } from "./order.interface";
@@ -67,24 +67,32 @@ const getPoriderOrdersFromDB = async (providerId: string) => {
 }
 
 const getAllOrQueryUserOrdersFromDB = async (userId: string, payload: IGetAllOrQueryOrderPayload) => {
-    const { search, page, limit, skip, sort_by, sort_order } = payload;
+    const {
+        search,
+        page,
+        limit,
+        skip,
+        sort_by,
+        sort_order,
+        order_status,
+        payment_status,
+        payment_gateway,
+    } = payload;
 
     const userData = await prisma.user.findUnique({
-        where: {
-            id: userId
-        },
-        select: {
-            id: true,
-        }
+        where: { id: userId },
+        select: { id: true },
     });
 
     if (userData?.id !== userId) {
         return { message: "this user is not valid" };
     }
 
+    const addCondition: OrderWhereInput[] = [];
+
     // search filter
-    const searchFilter: OrderWhereInput = search
-        ? {
+    if (search) {
+        addCondition.push({
             OR: [
                 { name: { contains: search, mode: "insensitive" } },
                 { phone: { contains: search, mode: "insensitive" } },
@@ -99,29 +107,25 @@ const getAllOrQueryUserOrdersFromDB = async (userId: string, payload: IGetAllOrQ
                     },
                 },
             ],
-        }
-        : {};
+        });
+    }
+
+    // status filters
+    if (order_status) addCondition.push({ order_status: order_status as Order_Status });
+    if (payment_status) addCondition.push({ payment_status: payment_status as Payment_Status });
+    if (payment_gateway) addCondition.push({ payment_gateway: payment_gateway as Payment_Gateway });
 
     const where: OrderWhereInput = {
         user_id: userId,
-        ...searchFilter,
+        AND: addCondition,
     };
-
-    // sort validation
-    const ALLOWED_SORT_FIELDS = ["created_at", "total_price", "order_status"] as const;
-
-    const sortField = (ALLOWED_SORT_FIELDS as readonly string[]).includes(sort_by)
-        ? sort_by
-        : "created_at";
-
-    const sortOrder: "asc" | "desc" = sort_order === "asc" ? "asc" : "desc";
 
     const result = await prisma.order.findMany({
         where,
         skip,
         take: limit,
         orderBy: {
-            [sortField]: sortOrder,
+            [sort_by]: sort_order,
         },
         include: {
             orderItems: {
@@ -132,9 +136,7 @@ const getAllOrQueryUserOrdersFromDB = async (userId: string, payload: IGetAllOrQ
         },
     });
 
-    const totalOrders = await prisma.order.count({
-        where,
-    });
+    const totalOrders = await prisma.order.count({ where });
 
     return {
         data: result,

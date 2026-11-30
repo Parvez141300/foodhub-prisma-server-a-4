@@ -1,7 +1,7 @@
 import { Category } from "../../../generated/prisma/client";
 import { CategoryWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma"
-import { IGetAllOrQueryCategoryPayload } from "./category.interface";
+import { IGetAllOrQueryCategoryPayload, IUpdateCategoryPayload } from "./category.interface";
 
 const getAllOrQueryCategoryFromDB = async (payload: IGetAllOrQueryCategoryPayload) => {
     const { search, page, limit, skip, sort_by, sort_order } = payload;
@@ -67,6 +67,49 @@ const createCategoryIntoDB = async (payload: Category) => {
     return result;
 }
 
+const updateCategoryInDB = async (
+    category_id: string,
+    payload: IUpdateCategoryPayload
+) => {
+    const { name } = payload;
+
+    const isExistCategory = await prisma.category.findUnique({
+        where: { id: category_id },
+    });
+
+    if (!isExistCategory) {
+        throw new Error("This category does not exists");
+    }
+
+    // Prevent name collision with another category
+    if (name && name !== isExistCategory.name) {
+        const nameTaken = await prisma.category.findUnique({
+            where: { name },
+        });
+        if (nameTaken) {
+            throw new Error("A category with this name already exists");
+        }
+    }
+
+    const result = await prisma.category.update({
+        where: { id: category_id },
+        data: {
+            ...(name !== undefined && { name }),
+        },
+        include: {
+            creator: {
+                select: {
+                    id: true,
+                    name: true,
+                    role: true,
+                },
+            },
+        },
+    });
+
+    return result;
+};
+
 const deleteCategoryFromDb = async (category_id: string) => {
     const isExistCategory = await prisma.category.findUnique({
         where: {
@@ -90,4 +133,5 @@ export const categoryService = {
     getAllOrQueryCategoryFromDB,
     createCategoryIntoDB,
     deleteCategoryFromDb,
+    updateCategoryInDB,
 }

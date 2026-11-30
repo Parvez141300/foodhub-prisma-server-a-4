@@ -3,6 +3,7 @@ import { RequestHandler } from "express";
 import { categoryService } from "./category.service";
 import { catchAsync } from "../../middleware/catchAsync";
 import { paginationAndSortingHelper } from "../../helpers/paginationAndSortingHelper";
+import { IUpdateCategoryPayload } from "./category.interface";
 
 const getAllOrQueryCategory: RequestHandler = catchAsync(async (req, res) => {
     const search = req.query.search ? req.query.search as string : "";
@@ -20,29 +21,32 @@ const getAllOrQueryCategory: RequestHandler = catchAsync(async (req, res) => {
     res.status(200).json(result);
 });
 
-const createCategory: RequestHandler = async (req, res) => {
-    try {
-        const payload = req.body;
-        const result = await categoryService.createCategoryIntoDB(payload);
-        res.status(201).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error.message || "Internal server error" });
-    }
-}
+const createCategory: RequestHandler = catchAsync(async (req, res) => {
+    const payload = req.body;
+    const result = await categoryService.createCategoryIntoDB(payload);
+    res.status(201).json(result);
+});
 
-const deleteCategory: RequestHandler = async (req, res) => {
-    try {
-        const { categoryId } = req.params;
-        const category_id = categoryId as string;
-        const result = await categoryService.deleteCategoryFromDb(category_id);
-        res.status(200).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error.message || "Internal server error" });
-    }
-}
+const updateCategory: RequestHandler = catchAsync(async (req, res) => {
+    const { categoryId } = req.params;
+    const category_id = categoryId as string;
+    const payload = req.body as IUpdateCategoryPayload;
+
+    const result = await categoryService.updateCategoryInDB(category_id, payload);
+
+    res.status(200).json(result);
+});
+
+const deleteCategory: RequestHandler = catchAsync(async (req, res) => {
+    const { categoryId } = req.params;
+    const category_id = categoryId as string;
+    const result = await categoryService.deleteCategoryFromDb(category_id);
+    res.status(200).json(result);
+});
 
 export const categoryController = {
     getAllOrQueryCategory,
     createCategory,
+    updateCategory,
     deleteCategory,
 }

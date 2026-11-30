@@ -6,3 +6,7 @@ export interface IGetAllOrQueryCategoryPayload {
     sort_by: string;
     sort_order: string;
 }
+
+export interface IUpdateCategoryPayload {
+    name: string
+}

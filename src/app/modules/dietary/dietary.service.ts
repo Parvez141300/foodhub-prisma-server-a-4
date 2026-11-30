@@ -31,7 +31,8 @@ const getAllOrQueryDietaryFromDB = async (payload: IGetAllOrQueryDietaryPayload)
                     name: true,
                     role: true,
                 }
-            }
+            },
+            meals: true,
         },
     });
     const dietaryCount = await prisma.dietary.count({

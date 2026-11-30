@@ -30,7 +30,8 @@ const getAllOrQueryCuisineFromDB = async (payload: IGetAllOrQueryCuisinePayload)
                     name: true,
                     role: true,
                 }
-            }
+            },
+            meals: true,
         },
     });
     const cuisineCount = await prisma.cuisine.count({

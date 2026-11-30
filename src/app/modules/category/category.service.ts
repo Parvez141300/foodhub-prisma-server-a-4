@@ -30,7 +30,8 @@ const getAllOrQueryCategoryFromDB = async (payload: IGetAllOrQueryCategoryPayloa
                     name: true,
                     role: true,
                 }
-            }
+            },
+            meals: true,
         },
     });
     const categoryCount = await prisma.category.count({

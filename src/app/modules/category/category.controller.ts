@@ -22,8 +22,9 @@ const getAllOrQueryCategory: RequestHandler = catchAsync(async (req, res) => {
 });
 
 const createCategory: RequestHandler = catchAsync(async (req, res) => {
+    const creator_id = req.user?.id as string;
     const payload = req.body;
-    const result = await categoryService.createCategoryIntoDB(payload);
+    const result = await categoryService.createCategoryIntoDB(creator_id, payload);
     res.status(201).json(result);
 });
 

@@ -51,7 +51,17 @@ const getAllOrQueryCategoryFromDB = async (payload: IGetAllOrQueryCategoryPayloa
     };
 }
 
-const createCategoryIntoDB = async (payload: Category) => {
+const createCategoryIntoDB = async (creator_id: string ,payload: Category) => {
+
+    const isExistUser = await prisma.user.findFirst({
+        where: {
+            id: creator_id,
+        }
+    })
+
+    if(!isExistUser){
+        throw new Error("User does not exists");
+    }
 
     const categoryData = await prisma.category.findUnique({
         where: {
@@ -59,10 +69,13 @@ const createCategoryIntoDB = async (payload: Category) => {
         },
     });
     if (categoryData) {
-        return { message: "Category already exists" };
+        throw new Error("This category already exists");
     }
     const result = await prisma.category.create({
-        data: payload,
+        data: {
+            creator_id: creator_id,
+            name: payload.name,
+        },
     });
     return result;
 }
@@ -118,7 +131,6 @@ const deleteCategoryFromDb = async (category_id: string) => {
     });
     if (!isExistCategory) {
         throw new Error("This category does not exists");
-        return;
     }
     const result = await prisma.category.delete({
         where: {

@@ -2,6 +2,7 @@ import { RequestHandler } from "express";
 import { dietaryService } from "./dietary.service";
 import { catchAsync } from "../../middleware/catchAsync";
 import { paginationAndSortingHelper } from "../../helpers/paginationAndSortingHelper";
+import { IUpdateDietaryPayload } from "./dietary.interface";
 
 const getAllOrQueryDietary: RequestHandler = catchAsync(async (req, res) => {
     const search = req.query.search ? req.query.search as string : "";
@@ -14,34 +15,38 @@ const getAllOrQueryDietary: RequestHandler = catchAsync(async (req, res) => {
         limit,
         skip,
         sort_by,
-        sort_order
+        sort_order,
     });
     res.status(200).json(result);
 });
 
-const createDietary: RequestHandler = async (req, res) => {
-    try {
-        const payload = req.body;
-        const result = await dietaryService.createDietaryInDB(payload);
-        res.status(201).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error.message || "Internal server error" });
-    }
-}
+const createDietary: RequestHandler = catchAsync(async (req, res) => {
+    const creator_id = req.user?.id as string;
+    const payload = req.body;
+    const result = await dietaryService.createDietaryIntoDB(creator_id, payload);
+    res.status(201).json(result);
+});
 
-const deleteDietary: RequestHandler = async (req, res) => {
-    try {
-        const { dietaryId } = req.params;
-        const dietary_id = dietaryId as string;
-        const result = await dietaryService.deleteDieteryFromDB(dietary_id);
-        res.status(201).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error.message || "Internal server error" });
-    }
-}
+const updateDietary: RequestHandler = catchAsync(async (req, res) => {
+    const { dietaryId } = req.params;
+    const dietary_id = dietaryId as string;
+    const payload = req.body as IUpdateDietaryPayload;
+
+    const result = await dietaryService.updateDietaryInDB(dietary_id, payload);
+
+    res.status(200).json(result);
+});
+
+const deleteDietary: RequestHandler = catchAsync(async (req, res) => {
+    const { dietaryId } = req.params;
+    const dietary_id = dietaryId as string;
+    const result = await dietaryService.deleteDietaryFromDB(dietary_id);
+    res.status(200).json(result);
+});
 
 export const dietaryController = {
     getAllOrQueryDietary,
     createDietary,
+    updateDietary,
     deleteDietary,
 }

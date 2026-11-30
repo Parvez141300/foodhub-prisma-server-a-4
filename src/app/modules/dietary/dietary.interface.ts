@@ -6,3 +6,11 @@ export interface IGetAllOrQueryDietaryPayload {
     sort_by: string;
     sort_order: string;
 }
+
+export interface ICreateDietaryPayload {
+    name: string;
+}
+
+export interface IUpdateDietaryPayload {
+    name?: string;
+}

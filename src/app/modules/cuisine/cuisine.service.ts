@@ -1,8 +1,28 @@
 import { Cuisine } from "../../../generated/prisma/client"
+import { CuisineWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma";
+import { IGetAllOrQueryCuisinePayload } from "./cuisine.interface";
 
-const getAllCuisineFromDB = async () => {
+const getAllOrQueryCuisineFromDB = async (payload: IGetAllOrQueryCuisinePayload) => {
+    const { search, page, limit, skip, sort_by, sort_order } = payload;
+
+    const addCondition: CuisineWhereInput[] = [];
+
+    if (search) {
+        addCondition.push({
+            name: { contains: search, mode: "insensitive" }
+        })
+    }
+
     const result = await prisma.cuisine.findMany({
+        where: {
+            AND: addCondition,
+        },
+        take: limit,
+        skip: skip,
+        orderBy: {
+            [sort_by]: sort_order,
+        },
         include: {
             creator: {
                 select: {
@@ -12,11 +32,22 @@ const getAllCuisineFromDB = async () => {
                 }
             }
         },
-        orderBy: {
-            created_at: "desc"
-        }
     });
-    return result;
+    const cuisineCount = await prisma.cuisine.count({
+        where: {
+            AND: addCondition,
+        }
+    })
+
+    return {
+        data: result,
+        pagination: {
+            page: page,
+            limit: limit,
+            total: cuisineCount,
+            totalPage: Math.ceil(cuisineCount / limit),
+        }
+    };
 }
 
 const createCuisineInDB = async (cuisineData: Cuisine) => {
@@ -56,7 +87,7 @@ const deleteCuisineFromDB = async (cuisine_id: string) => {
 }
 
 export const cuisineService = {
-    getAllCuisineFromDB,
+    getAllOrQueryCuisineFromDB,
     createCuisineInDB,
     deleteCuisineFromDB,
 }

@@ -248,7 +248,7 @@ const updateMealByIdInDB = async ({ mealId, payload }: {
             id: payload.cuisine_id,
         }
     });
-    await prisma.dietery.findUniqueOrThrow({
+    await prisma.dietary.findUniqueOrThrow({
         where: {
             id: payload.dietery_id,
         }

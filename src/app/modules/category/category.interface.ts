@@ -1,4 +1,4 @@
-export interface IgetAllOrQueryCategoryPayload {
+export interface IGetAllOrQueryCategoryPayload {
     search: string;
     page: number;
     limit: number;

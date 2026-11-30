@@ -1,9 +1,9 @@
 import { Category } from "../../../generated/prisma/client";
 import { CategoryWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma"
-import { IgetAllOrQueryCategoryPayload } from "./category.interface";
+import { IGetAllOrQueryCategoryPayload } from "./category.interface";
 
-const getAllOrQueryCategoryFromDB = async (payload: IgetAllOrQueryCategoryPayload) => {
+const getAllOrQueryCategoryFromDB = async (payload: IGetAllOrQueryCategoryPayload) => {
     const { search, page, limit, skip, sort_by, sort_order } = payload;
 
     const addCondition: CategoryWhereInput[] = [];

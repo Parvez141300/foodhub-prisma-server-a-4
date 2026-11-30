@@ -10,7 +10,7 @@ import { orderRouter } from "./app/modules/order/order.route";
 import { reviewRouter } from "./app/modules/review/review.route";
 import { profileRouter } from "./app/modules/profile/profile.route";
 import { cuisineRouter } from "./app/modules/cuisine/cuisine.route";
-import { dietaryRouter } from "./app/modules/dietery/dietery.route";
+import { dietaryRouter } from "./app/modules/dietary/dietary.route";
 import { cartRouter } from "./app/modules/cart/cart.route";
 import { wishListRouter } from "./app/modules/wishlist/wishlist.route";
 import { globalErrorHandlerMiddleware } from "./app/middleware/globalErrorHandlerMiddleware";

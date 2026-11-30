@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { dietaryController } from "./dietery.controller";
+import { dietaryController } from "./dietary.controller";
 
 const router = Router();
 
-router.get("/dietaries", dietaryController.getAllDietary);
+router.get("/dietaries", dietaryController.getAllOrQueryDietary);
 router.post("/dietaries", dietaryController.createDietary);
 router.delete("/dietaries/:dietaryId", dietaryController.deleteDietary);
 

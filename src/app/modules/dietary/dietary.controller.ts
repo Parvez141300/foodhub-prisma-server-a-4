@@ -1,14 +1,23 @@
 import { RequestHandler } from "express";
-import { dietaryService } from "./dietery.service";
+import { dietaryService } from "./dietary.service";
+import { catchAsync } from "../../middleware/catchAsync";
+import { paginationAndSortingHelper } from "../../helpers/paginationAndSortingHelper";
 
-const getAllDietary: RequestHandler = async (req, res) => {
-    try {
-        const result = await dietaryService.getAllDietaryFromDB();
-        res.status(200).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error.message || "Internal server error" });
-    }
-}
+const getAllOrQueryDietary: RequestHandler = catchAsync(async (req, res) => {
+    const search = req.query.search ? req.query.search as string : "";
+
+    const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
+
+    const result = await dietaryService.getAllOrQueryDietaryFromDB({
+        search,
+        page,
+        limit,
+        skip,
+        sort_by,
+        sort_order
+    });
+    res.status(200).json(result);
+});
 
 const createDietary: RequestHandler = async (req, res) => {
     try {
@@ -32,7 +41,7 @@ const deleteDietary: RequestHandler = async (req, res) => {
 }
 
 export const dietaryController = {
-    getAllDietary,
+    getAllOrQueryDietary,
     createDietary,
     deleteDietary,
 }

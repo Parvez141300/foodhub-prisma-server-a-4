@@ -1,0 +1,14 @@
+model Wallet {
+  id              String @id @default(uuid())
+  user_id         String @unique
+  balance         Int    @default(0) // উত্তোলনযোগ্য ব্যালেন্স
+  pending_balance Int    @default(0) // Escrow-এ আটকে থাকা ব্যালেন্স
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user         User          @relation(fields: [user_id], references: [id])
+  transactions Transaction[]
+
+  @@map("wallet")
+}

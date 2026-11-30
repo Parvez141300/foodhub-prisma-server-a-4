@@ -1,0 +1,35 @@
+model Promotion {
+  id          String  @id @default(uuid())
+  provider_id String? // Admin দিলে null
+
+  image_url   String
+  title       String
+  subtitle    String?
+  button_text String? @default("Shop Now")
+
+  link_type   Link_Type @default(MEAL)
+  link_target String
+
+  slide_type Slide_Type @default(HERO)
+  sort_order Int        @default(0)
+
+  // Monetization (Ad Revenue)
+  is_paid         Boolean          @default(false)
+  amount_paid     Int              @default(0)
+  payment_gateway Payment_Gateway?
+  transaction_id  String?          @unique
+  payment_status  Payment_Status   @default(PENDING)
+
+  is_approved Boolean  @default(false) // Admin Approve না করলে হোমপেজে দেখাবে না
+  start_date  DateTime
+  end_date    DateTime
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  provider User? @relation(fields: [provider_id], references: [id], onDelete: SetNull)
+
+  @@index([provider_id])
+  @@index([is_approved, slide_type])
+  @@map("promotion")
+}

@@ -1,46 +1,71 @@
 model Order {
-    id      String  @id @default(uuid())
-    user_id String
-    cart_id String?
+  id      String  @id @default(uuid())
+  user_id String
+  cart_id String?
 
-    // Address details
-    name        String
-    phone       String
-    division    String
-    district    String
-    thana       String
-    area        String
-    street      String?
-    postal_code String?
+  // Address details
+  name        String
+  phone       String
+  division    String
+  district    String
+  thana       String
+  area        String
+  street      String?
+  postal_code String?
 
-    order_status Order_Status @default(PENDING)
-    total_price  Int
+  // Status
+  order_status Order_Status @default(PENDING)
 
-    // ssl commerz or cash on delivery payment
-    payment_gateway Payment_Gateway?
-    payment_status  Payment_Status   @default(PENDING)
+  // 👇 নতুন: Financials (Escrow System)
+  subtotal            Int     @default(0) // খাবারের মোট দাম (কুপন ছাড়া)
+  discount_amount     Int     @default(0) // কুপন থেকে ছাড়
+  delivery_fee        Int     @default(0) // ডেলিভারি চার্জ
+  total_price         Int // কাস্টমার সর্বমোট দিবে
+  platform_commission Int     @default(0) // প্ল্যাটফর্মের লাভ (যেমন: ১০%)
+  provider_earning    Int     @default(0) // প্রোভাইডার আসলে পাবে (total - commission)
+  is_payment_released Boolean @default(false) // ডেলিভারি শেষে প্রোভাইডারের ওয়ালেটে টাকা গেছে কিনা
+  coupon_code         String? // 👈 কোন কুপন ব্যবহার করেছে (লগ রাখার জন্য)
 
-    transaction_id  String?   @unique // আপনার নিজের tran_id
-    val_id          String? // SSLCommerz ভ্যালিডেশন আইডি
-    bank_tran_id    String? // রিফান্ডের জন্য লাগে
-    amount_paid     Int       @default(0) // this is because of cash on delivery system to check
-    refunded_amount Int       @default(0)
-    paid_at         DateTime?
+  // ssl commerz or cash on delivery payment
+  payment_gateway Payment_Gateway?
+  payment_status  Payment_Status   @default(PENDING)
 
-    created_at DateTime @default(now())
+  transaction_id  String?   @unique // আপনার নিজের tran_id
+  val_id          String? // SSLCommerz ভ্যালিডেশন আইডি
+  bank_tran_id    String? // রিফান্ডের জন্য লাগে
+  amount_paid     Int       @default(0) // this is because of cash on delivery system to check
+  refunded_amount Int       @default(0)
+  paid_at         DateTime?
 
-    orderItems OrderItem[]
+  created_at DateTime @default(now())
 
-    user User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
-    cart Cart? @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  // Relations
+  orderItems OrderItem[]
+  user       User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  cart       Cart?       @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  delivery   Delivery?
+  refunds    Refund[] // 👈 নতুন: ১টি অর্ডারে একাধিক আংশিক রিফান্ড হতে পারে
+
+  @@index([user_id])
+  @@index([order_status])
+  @@index([payment_status])
+  @@index([created_at])
+  @@map("order")
 }
 
 model OrderItem {
-    id       String @id @default(uuid())
-    order_id String
-    meal_id  String
-    quantity Int
-    order    Order  @relation(fields: [order_id], references: [id], onDelete: Cascade)
-    meal     Meal   @relation(fields: [meal_id], references: [id], onDelete: Cascade)
-}
+  id       String @id @default(uuid())
+  order_id String
+  meal_id  String
+  quantity Int
 
+  // খাবারের দাম (যাতে পরবর্তীতে মিলের দাম বদলে গেলেও অর্ডারের হিস্টরি ঠিক থাকে)
+  price Int @default(0) // 👈 নতুন: অর্ডার করার সময় খাবারটির দাম কত ছিল
+
+  order Order @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  meal  Meal  @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@index([meal_id])
+  @@map("order_item")
+}

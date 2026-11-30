@@ -1,0 +1,16 @@
+model Transaction {
+  id          String             @id @default(uuid())
+  wallet_id   String
+  order_id    String?
+  amount      Int
+  type        Transaction_Type
+  status      Transaction_Status @default(COMPLETED)
+  description String?
+
+  created_at DateTime @default(now())
+  wallet     Wallet   @relation(fields: [wallet_id], references: [id])
+
+  @@index([wallet_id])
+  @@index([order_id])
+  @@map("transaction")
+}

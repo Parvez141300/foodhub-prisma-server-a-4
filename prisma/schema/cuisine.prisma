@@ -1,10 +1,14 @@
 model Cuisine {
-    id         String   @id @default(uuid())
-    name       String   @unique
-    creator_id String
-    created_at DateTime @default(now())
-    updated_at DateTime @updatedAt
+  id         String   @id @default(uuid())
+  name       String   @unique
+  creator_id String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
-    creator User   @relation(fields: [creator_id], references: [id])
-    meals   Meal[]
+  creator User   @relation(fields: [creator_id], references: [id])
+  meals   Meal[]
+
+  @@index([name])
+  @@index([creator_id])
+  @@map("cuisine")
 }

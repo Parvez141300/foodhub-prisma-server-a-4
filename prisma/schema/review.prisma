@@ -1,12 +1,26 @@
 model Review {
-    id         String   @id @default(uuid())
-    author_id  String
-    meal_id    String
-    rating     Float
-    comment    String   @db.Text
-    created_at DateTime @default(now())
-    updated_at DateTime @updatedAt
+  id        String @id @default(uuid())
+  author_id String
+  meal_id   String
+  rating    Float? // 👈 Optional করা হলো (রিপ্লাই দেওয়ার সময় রেটিং লাগবে না)
+  comment   String @db.Text
 
-    user User @relation(fields: [author_id], references: [id], onDelete: Cascade)
-    meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  // 👇 Reply System (Self-Relation)
+  parent_id String? // null = মূল রিভিউ, otherwise = রিপ্লাই
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+
+  // 👇 Self-Relation Field
+  parent  Review?  @relation("ReviewReplies", fields: [parent_id], references: [id], onDelete: Cascade)
+  replies Review[] @relation("ReviewReplies")
+
+  @@index([author_id])
+  @@index([meal_id])
+  @@index([parent_id])
+  @@map("review")
 }

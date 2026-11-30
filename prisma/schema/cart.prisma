@@ -1,24 +1,30 @@
 model Cart {
-    id      String @id @default(uuid())
-    user_id String @unique
+  id      String @id @default(uuid())
+  user_id String @unique
 
-    created_at DateTime   @default(now())
-    updated_at DateTime   @updatedAt
-    cartItems  CartItem[]
-    orders     Order[]
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  cartItems CartItem[]
+  orders    Order[]
+
+  @@map("cart")
 }
 
 model CartItem {
-    id       String @id @default(uuid())
-    cart_id  String
-    meal_id  String
-    quantity Int
+  id       String @id @default(uuid())
+  cart_id  String
+  meal_id  String
+  quantity Int
 
-    created_at DateTime @default(now())
+  created_at DateTime @default(now())
 
-    cart Cart @relation(fields: [cart_id], references: [id], onDelete: Cascade)
-    meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  cart Cart @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  meal Meal @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 
-    @@unique([cart_id, meal_id])
+  @@unique([cart_id, meal_id])
+  @@index([meal_id])
+  @@map("cart_item")
 }
-

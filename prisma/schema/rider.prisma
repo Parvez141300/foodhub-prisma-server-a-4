@@ -1,0 +1,43 @@
+// ==========================================
+// ৬. LOGISTICS & RIDER DISPATCH
+// ==========================================
+
+model Rider {
+  id    String  @id @default(uuid())
+  name  String
+  phone String  @unique
+  email String? @unique
+
+  is_online    Boolean @default(false)
+  is_active    Boolean @default(true)
+  current_load Int     @default(0)
+  max_load     Int     @default(3)
+
+  rating          Float @default(5.0)
+  avg_score       Float @default(0.0)
+  total_delivered Int   @default(0)
+
+  user_id String? @unique
+  user    User?   @relation(fields: [user_id], references: [id])
+
+  deliveries Delivery[]
+  locations  RiderLocation[]
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([is_online, is_active])
+  @@map("rider")
+}
+
+model RiderLocation {
+  id           String   @id @default(uuid())
+  rider_id     String   @unique
+  latitude     Float
+  longitude    Float
+  last_updated DateTime @default(now()) @updatedAt
+
+  rider Rider @relation(fields: [rider_id], references: [id], onDelete: Cascade)
+
+  @@map("rider_location")
+}

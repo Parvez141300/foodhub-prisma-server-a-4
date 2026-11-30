@@ -1,0 +1,24 @@
+model Refund {
+  id          String @id @default(uuid())
+  order_id    String
+  customer_id String
+  amount      Int // কত টাকা রিফান্ড হবে
+  reason      String // কেন রিফান্ড চাইছে (যেমন: "খাবার নষ্ট ছিল", "ভুল অর্ডার")
+
+  status        Refund_Status @default(PENDING) // রিফান্ডের বর্তমান অবস্থা
+  refund_method Refund_Method // কীভাবে টাকা ফেরত পাবে (Wallet / SSLCommerz)
+
+  transaction_id String? // গেটওয়ে বা ম্যানুয়াল TrxID (SSLCommerz রিফান্ড করলে)
+  processed_at   DateTime? // কখন টাকা ফেরত দেওয়া হয়েছে
+
+  created_at DateTime @default(now())
+
+  // Relations
+  order    Order @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  customer User  @relation(fields: [customer_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@index([customer_id])
+  @@index([status])
+  @@map("refund")
+}

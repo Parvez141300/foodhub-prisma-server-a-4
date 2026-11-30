@@ -1,0 +1,20 @@
+model Payout {
+  id          String @id @default(uuid())
+  provider_id String
+  amount      Int
+
+  payout_method  Payout_Method @default(SSLCOMMERZ) // অথবা MANUAL
+  account_number String // বিকাশ/নগদ নম্বর অথবা ব্যাংক অ্যাকাউন্ট নম্বর
+
+  status         Payout_Status @default(PENDING)
+  transaction_id String?
+
+  created_at   DateTime  @default(now())
+  processed_at DateTime?
+
+  provider User @relation(fields: [provider_id], references: [id])
+
+  @@index([provider_id])
+  @@index([status])
+  @@map("payout")
+}

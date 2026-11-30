@@ -1,27 +1,86 @@
+// ==========================================
+// ২. CORE FOOD MODELS (Meal & Relations)
+// ==========================================
+
 model Meal {
-    id          String @id @default(uuid())
-    provider_id String
-    category_id String
-    cuisine_id  String
-    dietery_id  String
+  id          String @id @default(uuid())
+  provider_id String
+  category_id String
+  cuisine_id  String
+  dietery_id  String
 
-    title        String   @db.VarChar(250)
-    description  String   @db.Text
-    stock        Int
-    price        Int
-    image_url    String
-    is_available Boolean  @default(true)
-    is_featured  Boolean  @default(false)
-    created_at   DateTime @default(now())
-    updated_at   DateTime @updatedAt
+  // Basic Info
+  title       String @db.VarChar(250)
+  slug        String @unique // SEO URL (যেমন: beef-biryani-kacchi)
+  description String @db.Text
 
-    provider User     @relation(fields: [provider_id], references: [id], onDelete: Cascade)
-    category Category @relation(fields: [category_id], references: [id], onDelete: Cascade)
-    cuisine  Cuisine  @relation(fields: [cuisine_id], references: [id], onDelete: Cascade)
-    dietery  Dietary  @relation(fields: [dietery_id], references: [id], onDelete: Cascade)
+  // Pricing & Offers (Daraz Style)
+  price          Int // মূল দাম
+  discount_price Int? // ছাড়ের পর দাম (স্ট্রাইকথ্রু দেখানোর জন্য)
+  discount_start DateTime? // Flash sale শুরু
+  discount_end   DateTime? // Flash sale শেষ
 
-    orderItems    OrderItem[]
-    reviews       Review[]
-    wishlistItems WishlistItem[]
-    cartItems     CartItem[]
+  // Stock & Stats
+  stock         Int
+  sku           String? @unique
+  is_available  Boolean @default(true)
+  is_featured   Boolean @default(false)
+  is_official   Boolean @default(false) // Daraz Mall ব্যাজের মতো
+  avg_rating    Float   @default(0)
+  total_reviews Int     @default(0)
+  sold_count    Int     @default(0)
+
+  // Delivery
+  delivery_fee  Int     @default(0)
+  delivery_time String? // "30-45 mins"
+
+  // Media (Carousel)
+  image_url String // থাম্বনেইল
+  images    MealImage[] // বিস্তারিত পেজের ক্যারোসেল
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Relations
+  provider User     @relation(fields: [provider_id], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [category_id], references: [id], onDelete: Cascade)
+  cuisine  Cuisine  @relation(fields: [cuisine_id], references: [id], onDelete: Cascade)
+  dietery  Dietary  @relation(fields: [dietery_id], references: [id], onDelete: Cascade)
+
+  orderItems    OrderItem[]
+  reviews       Review[]
+  wishlistItems WishlistItem[]
+  cartItems     CartItem[]
+  coupons       Coupon[]
+  tags          MealTag[]
+
+  @@index([provider_id])
+  @@index([category_id])
+  @@index([cuisine_id])
+  @@index([dietery_id])
+  @@index([is_available, is_featured])
+  @@map("meal")
+}
+
+model MealImage {
+  id         String  @id @default(uuid())
+  meal_id    String
+  image_url  String
+  alt_text   String?
+  sort_order Int     @default(0)
+  meal       Meal    @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+
+  @@index([meal_id])
+  @@map("meal_image")
+}
+
+model MealTag {
+  id      String @id @default(uuid())
+  meal_id String
+  tag     String // "Spicy", "Bestseller", "New"
+  meal    Meal   @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+
+  @@unique([meal_id, tag])
+  @@index([tag])
+  @@map("meal_tag")
 }

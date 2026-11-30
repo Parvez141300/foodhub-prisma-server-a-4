@@ -1,0 +1,21 @@
+model Delivery {
+  id       String  @id @default(uuid())
+  order_id String  @unique
+  rider_id String?
+
+  status Delivery_Status @default(SEARCHING_RIDER)
+
+  assigned_at  DateTime?
+  picked_up_at DateTime?
+  delivered_at DateTime?
+
+  order Order  @relation(fields: [order_id], references: [id])
+  rider Rider? @relation(fields: [rider_id], references: [id])
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@index([rider_id])
+  @@index([status])
+  @@map("delivery")
+}

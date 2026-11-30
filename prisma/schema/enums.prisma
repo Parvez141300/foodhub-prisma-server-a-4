@@ -1,27 +1,94 @@
 enum Order_Status {
-    PENDING
-    PROCESSING
-    DELIVERED
-    CANCELLED
+  PENDING
+  PROCESSING
+  DELIVERED
+  CANCELLED
 }
 
 enum UserRole {
-    ADMIN
-    PROVIDER
-    CUSTOMER
+  ADMIN
+  PROVIDER
+  CUSTOMER
+  RIDER
 }
 
 // Payment Gateway Enum
 enum Payment_Gateway {
-    CASH_ON_DELIVERY
-    SSLCOMMERZ
+  CASH_ON_DELIVERY
+  SSLCOMMERZ
 }
 
 enum Payment_Status {
-    PENDING // পেমেন্ট শুরু হয়নি / অপেক্ষমাণ
-    SUCCESS // টাকা এসেছে (SSLCommerz VALID বা COD কালেক্টেড)
-    FAILED // অনলাইন পেমেন্ট ব্যর্থ
-    CANCELLED // ক্রেতা গেটওয়েতে বাতিল করেছে
-    REFUNDED // সম্পূর্ণ ফেরত
-    PARTIALLY_REFUNDED // আংশিক ফেরত (রাখতে চাইলে)
+  PENDING // পেমেন্ট শুরু হয়নি / অপেক্ষমাণ
+  SUCCESS // টাকা এসেছে (SSLCommerz VALID বা COD কালেক্টেড)
+  FAILED // অনলাইন পেমেন্ট ব্যর্থ
+  CANCELLED // ক্রেতা গেটওয়েতে বাতিল করেছে
+  REFUNDED // সম্পূর্ণ ফেরত
+  PARTIALLY_REFUNDED // আংশিক ফেরত (রাখতে চাইলে)
+}
+
+enum Discount_Type {
+  PERCENTAGE
+  FIXED
+}
+
+enum Link_Type {
+  MEAL
+  CATEGORY
+  COUPON
+  URL
+}
+
+enum Slide_Type {
+  HERO
+  PROMO
+}
+
+enum Delivery_Status {
+  SEARCHING_RIDER
+  ASSIGNED
+  PICKED_UP
+  DELIVERED
+  CANCELLED
+}
+
+enum Transaction_Type {
+  ORDER_EARNING
+  PLATFORM_FEE
+  WITHDRAWAL
+  REFUND
+}
+
+enum Transaction_Status {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+// 👇 Payout-এ শুধু SSLCommerz (B2C API) অথবা ম্যানুয়াল (তুমি নিজে বিকাশ/ব্যাংকে পাঠাবে)
+enum Payout_Method {
+  SSLCOMMERZ
+  MANUAL
+}
+
+enum Payout_Status {
+  PENDING
+  PROCESSING
+  COMPLETED
+  REJECTED
+}
+
+// 👇 রিফান্ডে শুধু ওয়ালেট (প্ল্যাটফর্মের ভেতরে) অথবা SSLCommerz (সরাসরি কার্ড/বিকাশে)
+
+// 👇 Refund এর Enums (যদি আগে না করে থাকো)
+enum Refund_Status {
+  PENDING // কাস্টমার রিকোয়েস্ট করেছে
+  APPROVED // অ্যাডমিন/প্রোভাইডার মেনে নিয়েছে
+  REJECTED // বাতিল করা হয়েছে
+  COMPLETED // টাকা ফেরত দেওয়া সম্পন্ন
+}
+
+enum Refund_Method {
+  WALLET // প্ল্যাটফর্মের ওয়ালেটে ফেরত যাবে
+  ORIGINAL_GATEWAY // SSLCommerz দিয়ে যে টাকা দিয়েছিল, সেখানে ফেরত যাবে
 }

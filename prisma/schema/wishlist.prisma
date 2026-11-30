@@ -1,18 +1,25 @@
 model Wishlist {
-    id      String @id @default(uuid())
-    user_id String @unique
+  id      String @id @default(uuid())
+  user_id String @unique
 
-    created_at    DateTime       @default(now())
-    wishlistItems WishlistItem[]
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  wishlistItems WishlistItem[]
+
+  @@map("wishlist")
 }
 
 model WishlistItem {
-    id          String @id @default(uuid())
-    wishlist_id String
-    meal_id     String
+  id          String @id @default(uuid())
+  wishlist_id String
+  meal_id     String
 
-    wishlist Wishlist @relation(fields: [wishlist_id], references: [id], onDelete: Cascade)
-    meal     Meal     @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  wishlist Wishlist @relation(fields: [wishlist_id], references: [id], onDelete: Cascade)
+  meal     Meal     @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 
-    @@unique([wishlist_id, meal_id])
+  @@unique([wishlist_id, meal_id])
+  @@index([meal_id])
+  @@map("wishlist_item")
 }

@@ -1,0 +1,53 @@
+// ==========================================
+// ৫. DISCOUNTS, COUPONS & ADVERTISING
+// ==========================================
+
+model Coupon {
+  id          String  @id @default(uuid())
+  code        String  @unique // "SAVE20"
+  description String?
+
+  discount_type  Discount_Type
+  discount_value Int
+
+  min_order_amount Int?
+  max_discount     Int?
+
+  start_date DateTime
+  end_date   DateTime
+  is_active  Boolean  @default(true)
+
+  usage_limit    Int?
+  used_count     Int  @default(0)
+  per_user_limit Int  @default(1)
+
+  can_stack_with_product_discount Boolean @default(true)
+
+  meal_id     String? // নির্দিষ্ট মিলে প্রযোজ্য
+  provider_id String?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  meal   Meal?         @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  usages CouponUsage[]
+
+  @@index([meal_id])
+  @@index([provider_id])
+  @@index([is_active])
+  @@map("coupon")
+}
+
+model CouponUsage {
+  id        String   @id @default(uuid())
+  coupon_id String
+  user_id   String
+  order_id  String
+  used_at   DateTime @default(now())
+
+  coupon Coupon @relation(fields: [coupon_id], references: [id], onDelete: Cascade)
+
+  @@unique([coupon_id, user_id, order_id])
+  @@index([user_id])
+  @@map("coupon_usage")
+}

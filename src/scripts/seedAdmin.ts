@@ -19,11 +19,11 @@ const seedAdmin = async () => {
             throw new Error("User already exists!!!");
         }
 
-        const signUpAdmin = await fetch(`${process.env.BACKEND_URL}/api/auth/sign-up/email`, {
+        const signUpAdmin = await fetch(`${envVars.BACKEND_URL}/api/auth/sign-up/email`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
-                Origin: process.env.FRONTEND_URL as string,
+                Origin: envVars.FRONTEND_URL as string,
             },
             body: JSON.stringify(adminData)
         });

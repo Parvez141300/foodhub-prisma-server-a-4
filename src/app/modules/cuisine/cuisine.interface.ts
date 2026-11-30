@@ -6,3 +6,11 @@ export interface IGetAllOrQueryCuisinePayload {
     sort_by: string;
     sort_order: string;
 }
+
+export interface ICreateCuisinePayload {
+    name: string;
+}
+
+export interface IUpdateCuisinePayload {
+    name?: string;
+}

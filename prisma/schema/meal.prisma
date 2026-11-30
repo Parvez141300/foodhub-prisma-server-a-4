@@ -18,7 +18,7 @@ model Meal {
     provider User     @relation(fields: [provider_id], references: [id], onDelete: Cascade)
     category Category @relation(fields: [category_id], references: [id], onDelete: Cascade)
     cuisine  Cuisine  @relation(fields: [cuisine_id], references: [id], onDelete: Cascade)
-    dietery  Dietery  @relation(fields: [dietery_id], references: [id], onDelete: Cascade)
+    dietery  Dietary  @relation(fields: [dietery_id], references: [id], onDelete: Cascade)
 
     orderItems    OrderItem[]
     reviews       Review[]

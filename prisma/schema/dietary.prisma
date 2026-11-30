@@ -1,4 +1,4 @@
-model Dietery {
+model Dietary {
     id         String   @id @default(uuid())
     name       String   @unique
     creator_id String

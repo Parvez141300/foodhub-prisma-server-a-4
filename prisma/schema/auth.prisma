@@ -17,7 +17,7 @@ model User {
     meals         Meal[]
     categories    Category[]
     cuisines      Cuisine[]
-    dieteries     Dietery[]
+    dieteries     Dietary[]
 
     @@unique([email])
     @@map("user")

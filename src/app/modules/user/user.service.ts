@@ -1,5 +1,7 @@
 import { UserRole } from "../../../generated/prisma/enums";
+import { UserWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma"
+import { IGetAllOrQueryUserPayload } from "./user.interface";
 
 
 const getAllProviderFromDB = async () => {
@@ -24,32 +26,83 @@ const getProviderWithMenuFromDB = async (providerId: string) => {
     return result;
 }
 
-const getAllOrSearchUserFromDB = async (search: string) => {
-    const result = await prisma.user.findMany({
-        where: {
-            AND: {
-                OR: [
-                    {
-                        name: {
-                            contains: search as string,
-                            mode: "insensitive",
-                        }
-                    },
-                    {
-                        email: {
-                            contains: search as string
-                        }
-                    },
-                ]
-            }
-        },
-        orderBy: {
-            createdAt: "desc"
-        }
-    });
 
-    return result;
-}
+const ALLOWED_USER_SORTS = [
+    "createdAt",
+    "updatedAt",
+    "name",
+    "email",
+] as const;
+
+const getAllOrQueryUsersFromDB = async (payload: IGetAllOrQueryUserPayload) => {
+    const {
+        search,
+        role,
+        is_active,
+        page,
+        limit,
+        skip,
+        sort_by,
+        sort_order,
+    } = payload;
+
+    const addCondition: UserWhereInput[] = [];
+
+    // 🔍 search — name / email / user.phone / profile.phone
+    if (search) {
+        addCondition.push({
+            OR: [
+                { name: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
+                { phone: { contains: search } },
+                { profile: { phone: { contains: search } } },
+            ],
+        });
+    }
+
+    // 🎭 role filter
+    if (role) {
+        addCondition.push({ role: role as any });
+    }
+
+    // ✅ is_active — string exact match ("ACTIVE" / "INACTIVE")
+    if (is_active) {
+        addCondition.push({ is_active });
+    }
+
+    const safeSortBy = (ALLOWED_USER_SORTS as readonly string[]).includes(sort_by)
+        ? sort_by
+        : "createdAt";
+    const safeSortOrder = (sort_order ?? "desc").toLowerCase() === "asc" ? "asc" : "desc";
+
+    const where: UserWhereInput = {
+        AND: addCondition,
+    };
+
+    const [users, totalItems] = await Promise.all([
+        prisma.user.findMany({
+            where,
+            skip,
+            take: limit,
+            orderBy: { [safeSortBy]: safeSortOrder },
+            include: {
+                profile: true,
+                rider: true,
+            },
+        }),
+        prisma.user.count({ where }),
+    ]);
+
+    return {
+        data: users,
+        pagination: {
+            total: totalItems,
+            totalPage: Math.ceil(totalItems / limit),
+            page,
+            limit,
+        },
+    };
+};
 
 const updateUserStatusInDB = async ({ userId, payload }: { userId: string, payload: Record<string, string> }) => {
     const userData = await prisma.user.findUnique({
@@ -86,14 +139,14 @@ const updateUserStatusInDB = async ({ userId, payload }: { userId: string, paylo
     return result;
 }
 
-const updateUserRoleInDB = async ({userId, role}: {userId: string, role: UserRole}) => {
+const updateUserRoleInDB = async ({ userId, role }: { userId: string, role: UserRole }) => {
     const userData = await prisma.user.findUnique({
         where: {
             id: userId
         }
     });
-    if(!userData?.id){
-        return {message: "This user not found!!!!"};
+    if (!userData?.id) {
+        return { message: "This user not found!!!!" };
     }
     const result = await prisma.user.update({
         where: {
@@ -110,7 +163,7 @@ const updateUserRoleInDB = async ({userId, role}: {userId: string, role: UserRol
 export const userService = {
     getAllProviderFromDB,
     getProviderWithMenuFromDB,
-    getAllOrSearchUserFromDB,
+    getAllOrQueryUsersFromDB,
     updateUserStatusInDB,
     updateUserRoleInDB,
 }

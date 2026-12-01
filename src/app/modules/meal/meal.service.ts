@@ -1,16 +1,23 @@
 import { Meal } from "../../../generated/prisma/client"
 import { MealWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma"
+import { IGetAllOrQueryMealPayload } from "./meal.interface";
 
-const getAllOrQueryMealFromDB = async (
-    {
-        search, category, cuisine, dietery, minPrice, maxPrice, page, limit, skip, sort_by, sort_order
-    }
-        :
-        {
-            search: string | undefined, category: string | undefined, cuisine: string | undefined, dietery: string | undefined, minPrice: number | undefined, maxPrice: number | undefined, page: number, limit: number, skip: number, sort_by: string, sort_order: string
-        }
-) => {
+const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
+    const {
+        search,
+        category,
+        cuisine,
+        dietery,
+        minPrice,
+        maxPrice,
+        page,
+        limit,
+        skip,
+        sort_by,
+        sort_order
+    } = payload
+
     const addCondition: MealWhereInput[] = [];
 
     if (search) {
@@ -153,7 +160,7 @@ const getMealsByProviderIdFromDB = async (providerId: string) => {
         }
     });
 
-    if(!userData?.id){
+    if (!userData?.id) {
         throw new Error("This user does not exists");
         return;
     }
@@ -265,9 +272,9 @@ const updateMealByIdInDB = async ({ mealId, payload }: {
             stock: Number(payload?.stock) || Number(mealData.stock),
             price: Number(payload?.price) || Number(mealData.price),
             is_available: Boolean(payload?.is_available) || Boolean(mealData.is_available),
-            category: { connect: { id: payload.category_id || mealData.category_id} },
-            cuisine: { connect: { id: payload.cuisine_id || mealData.cuisine_id} },
-            dietery: { connect: { id: payload.dietery_id || mealData.dietery_id} },
+            category: { connect: { id: payload.category_id || mealData.category_id } },
+            cuisine: { connect: { id: payload.cuisine_id || mealData.cuisine_id } },
+            dietery: { connect: { id: payload.dietery_id || mealData.dietery_id } },
         },
     });
 

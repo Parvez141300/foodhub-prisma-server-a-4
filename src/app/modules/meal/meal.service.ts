@@ -11,61 +11,41 @@ const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
         dietery,
         minPrice,
         maxPrice,
+        is_available,
+        is_featured,
+        is_official,
         page,
         limit,
         skip,
         sort_by,
-        sort_order
-    } = payload
+        sort_order,
+    } = payload;
 
     const addCondition: MealWhereInput[] = [];
 
     if (search) {
         addCondition.push({
             OR: [
-                {
-                    title: {
-                        contains: search as string,
-                        mode: "insensitive"
-                    },
-                },
-                {
-                    description: {
-                        contains: search as string,
-                        mode: "insensitive"
-                    },
-                },
-                {
-                    category: {
-                        name: {
-                            contains: search as string,
-                            mode: "insensitive"
-                        }
-                    },
-                },
-            ]
+                { title: { contains: search as string, mode: "insensitive" } },
+                { description: { contains: search as string, mode: "insensitive" } },
+                { category: { name: { contains: search as string, mode: "insensitive" } } },
+            ],
         });
     }
     if (category) {
         addCondition.push({
-            category_id: {
-                in: category.split(","),
-            }
-        })
+            category_id: { in: category.split(",") },
+        });
     }
     if (cuisine) {
         addCondition.push({
-            cuisine_id: {
-                in: cuisine.split(","),
-            }
-        })
+            cuisine_id: { in: cuisine.split(",") },
+        });
     }
     if (dietery) {
         addCondition.push({
-            dietery_id: {
-                in: dietery.split(","),
-            }
-        })
+            dietery_id: { in: dietery.split(",") },
+        });
     }
 
     if (minPrice || maxPrice) {
@@ -73,48 +53,37 @@ const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
             price: {
                 gte: minPrice || 0,
                 lte: maxPrice || 10000,
-            }
-        })
+            },
+        });
     }
 
-    const safeSortOrder = sort_order.toLowerCase() === 'desc' ? 'desc' : 'asc';
-    const result = await prisma.meal.findMany({
-        skip: skip,
-        take: limit,
-        where: {
-            AND: addCondition,
-            is_available: true,
-        },
-        orderBy: {
-            [sort_by]: safeSortOrder,
-        },
-        include: {
-            category: {
-                select: {
-                    id: true,
-                    name: true
-                }
-            },
-            cuisine: {
-                select: {
-                    id: true,
-                    name: true
-                }
-            },
-            dietery: {
-                select: {
-                    id: true,
-                    name: true
-                }
-            },
-        },
-    });
+    // 🆕 Status filters (is_available is intentionally NOT taken from payload — public endpoint)
+    if (is_featured !== undefined) addCondition.push({ is_featured });
+    if (is_official !== undefined) addCondition.push({ is_official });
 
-    const totalItems = await prisma.meal.count({
-        where: {
-            AND: addCondition,
-        }
-    });
+    const safeSortOrder = sort_order.toLowerCase() === "desc" ? "desc" : "asc";
+
+    // ✅ is_available: true is FORCED — public endpoint should never expose offline meals,
+    //    regardless of what the client sends as ?is_available=
+    const where: MealWhereInput = {
+        AND: addCondition,
+        is_available: true,
+    };
+
+    const [result, totalItems] = await Promise.all([
+        prisma.meal.findMany({
+            skip,
+            take: limit,
+            where,
+            orderBy: { [sort_by]: safeSortOrder },
+            include: {
+                category: { select: { id: true, name: true } },
+                cuisine: { select: { id: true, name: true } },
+                dietery: { select: { id: true, name: true } },
+            },
+        }),
+        prisma.meal.count({ where }), // ✅ reuses same where — fixes your pagination bug
+    ]);
 
     return {
         data: result,
@@ -123,9 +92,9 @@ const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
             currentPage: page,
             limit: limit,
             totalPages: Math.ceil(totalItems / limit),
-        }
+        },
     };
-}
+};
 
 const getAllFeaturedMealsFromDB = async () => {
     const result = await prisma.meal.findMany({

@@ -5,7 +5,7 @@ import { paginationAndSortingHelper } from "../../helpers/paginationAndSortingHe
 import { catchAsync } from "../../middleware/catchAsync";
 
 const getAllOrQueryMeal: RequestHandler = catchAsync(async (req, res) => {
-    const { search, category, cuisine, dietery, minPrice, maxPrice } = req.query;
+    const { search, category, cuisine, dietery, minPrice, maxPrice, is_available, is_featured, is_official } = req.query;
 
     const searchString = typeof search === "string" ? search : undefined;
     const categoryString = typeof category === "string" ? category : undefined;
@@ -13,10 +13,29 @@ const getAllOrQueryMeal: RequestHandler = catchAsync(async (req, res) => {
     const dieteryString = typeof dietery === "string" ? dietery : undefined;
     const minP = minPrice ? Number(minPrice) : undefined;
     const maxP = maxPrice ? Number(maxPrice) : undefined;
+    const isAvailable = is_available === "true" ? true : is_available === "false" ? false : undefined;
+    const isFeatured = is_featured === "true" ? true : is_featured === "false" ? false : undefined;
+    const isOfficial = is_official === "true" ? true : is_official === "false" ? false : undefined;
 
     const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
 
-    const result = await mealService.getAllOrQueryMealFromDB({ search: searchString, category: categoryString, cuisine: cuisineString, dietery: dieteryString, minPrice: minP, maxPrice: maxP, page, limit, skip, sort_by, sort_order });
+    const result = await mealService.getAllOrQueryMealFromDB({
+        search: searchString,
+        category: categoryString,
+        cuisine: cuisineString,
+        dietery: dieteryString,
+        minPrice: minP,
+        maxPrice: maxP,
+        is_available: isAvailable,
+        is_featured: isFeatured,
+        is_official: isOfficial,
+        page,
+        limit,
+        skip,
+        sort_by,
+        sort_order,
+    });
+
     res.status(200).json(result);
 });
 
@@ -40,48 +59,44 @@ const getMealById: RequestHandler = async (req, res) => {
     }
 }
 
-const getAllOrQueryUserMeal: RequestHandler = async (req, res) => {
-    try {
-        const providerId = req.user?.id as string;
+const getAllOrQueryUserMeal: RequestHandler = catchAsync(async (req, res) => {
+    const providerId = req.user?.id as string;
 
-        const { search, category, cuisine, dietery, minPrice, maxPrice, is_available, is_featured, is_official } = req.query;
+    const { search, category, cuisine, dietery, minPrice, maxPrice, is_available, is_featured, is_official } = req.query;
 
-        const searchString = typeof search === "string" ? search : undefined;
-        const categoryString = typeof category === "string" ? category : undefined;
-        const cuisineString = typeof cuisine === "string" ? cuisine : undefined;
-        const dieteryString = typeof dietery === "string" ? dietery : undefined;
-        const minP = minPrice ? Number(minPrice) : undefined;
-        const maxP = maxPrice ? Number(maxPrice) : undefined;
-        const isAvailable = is_available === "true" ? true : is_available === "false" ? false : undefined;
-        const isFeatured = is_featured === "true" ? true : is_featured === "false" ? false : undefined;
-        const isOfficial = is_official === "true" ? true : is_official === "false" ? false : undefined;
+    const searchString = typeof search === "string" ? search : undefined;
+    const categoryString = typeof category === "string" ? category : undefined;
+    const cuisineString = typeof cuisine === "string" ? cuisine : undefined;
+    const dieteryString = typeof dietery === "string" ? dietery : undefined;
+    const minP = minPrice ? Number(minPrice) : undefined;
+    const maxP = maxPrice ? Number(maxPrice) : undefined;
+    const isAvailable = is_available === "true" ? true : is_available === "false" ? false : undefined;
+    const isFeatured = is_featured === "true" ? true : is_featured === "false" ? false : undefined;
+    const isOfficial = is_official === "true" ? true : is_official === "false" ? false : undefined;
 
-        const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
+    const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
 
-        const result = await mealService.getAllOrQueryUserMealFromDB(
-            providerId,
-            {
-                search: searchString,
-                category: categoryString,
-                cuisine: cuisineString,
-                dietery: dieteryString,
-                minPrice: minP,
-                maxPrice: maxP,
-                is_available: isAvailable,
-                is_featured: isFeatured,
-                is_official: isOfficial,
-                page,
-                limit,
-                skip,
-                sort_by,
-                sort_order,
-            });
+    const result = await mealService.getAllOrQueryUserMealFromDB(
+        providerId,
+        {
+            search: searchString,
+            category: categoryString,
+            cuisine: cuisineString,
+            dietery: dieteryString,
+            minPrice: minP,
+            maxPrice: maxP,
+            is_available: isAvailable,
+            is_featured: isFeatured,
+            is_official: isOfficial,
+            page,
+            limit,
+            skip,
+            sort_by,
+            sort_order,
+        });
 
-        res.status(200).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error?.message || "Internal server error" });
-    }
-};
+    res.status(200).json(result);
+});
 
 const createMeal: RequestHandler = async (req, res) => {
     try {

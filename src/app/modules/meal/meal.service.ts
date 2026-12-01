@@ -310,12 +310,10 @@ const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) =>
 const updateMealByIdInDB = async ({
     mealId,
     userId,
-    userRole,
     payload,
 }: {
     mealId: string;
     userId: string;
-    userRole: string;
     payload: IUpdateMealPayload;
 }) => {
     // 1. Fetch meal
@@ -327,8 +325,18 @@ const updateMealByIdInDB = async ({
         throw new Error("Meal does not exist");
     }
 
+    const isExistsUser = await prisma.user.findFirst({
+        where: {
+            id: userId,
+        }
+    });
+
+    if(!isExistsUser){
+        throw new Error("User not found!!!")
+    }
+
     // 2. 🔒 Authorization — owner OR admin
-    const isAdmin = userRole === "ADMIN";
+    const isAdmin = isExistsUser.role === UserRole.ADMIN;
     if (!isAdmin && mealData.provider_id !== userId) {
         throw new Error("You are not authorized to update this meal");
     }

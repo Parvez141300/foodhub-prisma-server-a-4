@@ -113,7 +113,6 @@ const createMeal: RequestHandler = async (req, res) => {
 const updateMealById: RequestHandler = async (req, res) => {
     try {
         const userId = req.user?.id as string;
-        const userRole = req.user?.role as string;
         if (!userId) {
             return res.status(401).json({ message: "Unauthorized" });
         }
@@ -124,7 +123,6 @@ const updateMealById: RequestHandler = async (req, res) => {
         const result = await mealService.updateMealByIdInDB({
             mealId: mealId as string,
             userId,
-            userRole,
             payload,
         });
 

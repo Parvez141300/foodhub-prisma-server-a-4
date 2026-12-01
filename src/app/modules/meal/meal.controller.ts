@@ -39,25 +39,17 @@ const getAllOrQueryMeal: RequestHandler = catchAsync(async (req, res) => {
     res.status(200).json(result);
 });
 
-const getAllFeaturedMeals: RequestHandler = async (req, res) => {
-    try {
-        const result = await mealService.getAllFeaturedMealsFromDB();
-        res.status(201).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error?.message || "Internal server error" });
-    }
-}
+const getAllFeaturedMeals: RequestHandler = catchAsync(async (req, res) => {
+    const result = await mealService.getAllFeaturedMealsFromDB();
+    res.status(201).json(result);
+});
 
-const getMealById: RequestHandler = async (req, res) => {
-    try {
-        const { mealId } = req.params;
+const getMealById: RequestHandler = catchAsync(async (req, res) => {
+    const { mealId } = req.params;
 
-        const result = await mealService.getMealByIdFromDB(mealId as string);
-        res.status(201).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error?.message || "Internal server error" });
-    }
-}
+    const result = await mealService.getMealByIdFromDB(mealId as string);
+    res.status(201).json(result);
+});
 
 const getAllOrQueryUserMeal: RequestHandler = catchAsync(async (req, res) => {
     const providerId = req.user?.id as string;
@@ -98,17 +90,12 @@ const getAllOrQueryUserMeal: RequestHandler = catchAsync(async (req, res) => {
     res.status(200).json(result);
 });
 
-const createMeal: RequestHandler = async (req, res) => {
-    try {
-        const user_id = req.user?.id as string;
-        const payload = req.body;
-        const result = await mealService.createMealIntoDB(user_id, payload);
-        res.status(201).json(result);
-    } catch (error: any) {
-        console.log(error.message);
-        res.status(500).json({ message: error.message || "Internal server error" });
-    }
-}
+const createMeal: RequestHandler = catchAsync(async (req, res) => {
+    const user_id = req.user?.id as string;
+    const payload = req.body;
+    const result = await mealService.createMealIntoDB(user_id, payload);
+    res.status(201).json(result);
+});
 
 const updateMealById: RequestHandler = catchAsync(async (req, res) => {
     const userId = req.user?.id as string;

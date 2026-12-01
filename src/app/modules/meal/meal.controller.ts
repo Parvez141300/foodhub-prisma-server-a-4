@@ -40,7 +40,7 @@ const getMealById: RequestHandler = async (req, res) => {
     }
 }
 
-const getAllOrQueryProviderMeal: RequestHandler = async (req, res) => {
+const getAllOrQueryUserMeal: RequestHandler = async (req, res) => {
     try {
         const providerId = req.user?.id as string;
 
@@ -58,7 +58,7 @@ const getAllOrQueryProviderMeal: RequestHandler = async (req, res) => {
 
         const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
 
-        const result = await mealService.getAllOrQueryProviderMealFromDB(
+        const result = await mealService.getAllOrQueryUserMealFromDB(
             providerId,
             {
                 search: searchString,
@@ -120,7 +120,7 @@ export const mealController = {
     getAllOrQueryMeal,
     getAllFeaturedMeals,
     getMealById,
-    getAllOrQueryProviderMeal,
+    getAllOrQueryUserMeal,
     createMeal,
     updateMealById,
     deleteMealById,

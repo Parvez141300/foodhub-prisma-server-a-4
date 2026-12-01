@@ -163,7 +163,7 @@ const ALLOWED_PROVIDER_SORTS = [
     "title",
 ] as const;
 
-const getAllOrQueryProviderMealFromDB = async (
+const getAllOrQueryUserMealFromDB = async (
     providerId: string,
     payload: IGetAllOrQueryProviderMealPayload
 ) => {
@@ -241,9 +241,9 @@ const getAllOrQueryProviderMealFromDB = async (
 
     const [result, totalItems] = await Promise.all([
         prisma.meal.findMany({
+            where,
             skip,
             take: limit,
-            where,
             orderBy: { [safeSortBy]: safeSortOrder },
             include: {
                 images: { orderBy: { sort_order: "asc" } },
@@ -458,7 +458,7 @@ export const mealService = {
     getAllOrQueryMealFromDB,
     getAllFeaturedMealsFromDB,
     getMealByIdFromDB,
-    getAllOrQueryProviderMealFromDB,
+    getAllOrQueryUserMealFromDB,
     createMealIntoDB,
     updateMealByIdInDB,
     deleteMealByIdInDB,

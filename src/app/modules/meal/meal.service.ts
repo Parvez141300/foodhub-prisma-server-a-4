@@ -1,7 +1,7 @@
 import { Meal, UserRole } from "../../../generated/prisma/client"
-import { MealWhereInput } from "../../../generated/prisma/models";
+import { MealUncheckedUpdateInput, MealWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma"
-import { ICreateMealPayload, IGetAllOrQueryMealPayload, IGetAllOrQueryProviderMealPayload, IMealImageInput } from "./meal.interface";
+import { ICreateMealPayload, IGetAllOrQueryMealPayload, IGetAllOrQueryProviderMealPayload, IMealImageInput, IUpdateMealPayload } from "./meal.interface";
 
 const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
     const {
@@ -307,77 +307,134 @@ const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) =>
     return result;
 };
 
-const updateMealByIdInDB = async ({ mealId, payload }: {
-    mealId: string, payload: {
-        title: string,
-        description: string,
-        image_url: string,
-        price: string,
-        stock: string,
-        is_available: string,
-        category_id: string,
-        cuisine_id: string,
-        dietery_id: string,
-    }
+const updateMealByIdInDB = async ({
+    mealId,
+    userId,
+    userRole,
+    payload,
+}: {
+    mealId: string;
+    userId: string;
+    userRole: string;
+    payload: IUpdateMealPayload;
 }) => {
+    // 1. Fetch meal
     const mealData = await prisma.meal.findUnique({
-        where: {
-            id: mealId
-        },
+        where: { id: mealId },
+        include: { images: { select: { id: true } } },
     });
-    if (!mealData?.id) {
-        throw new Error("To update Meal this meal does not exist");
-        return;
+    if (!mealData) {
+        throw new Error("Meal does not exist");
     }
 
-    const providerData = await prisma.user.findUnique({
-        where: {
-            id: mealData?.provider_id as string,
-        },
-        select: {
-            id: true,
-        }
-    });
-    if (providerData?.id !== mealData.provider_id) {
-        throw new Error("creator is not valid to update meal's data");
-        return;
+    // 2. 🔒 Authorization — owner OR admin
+    const isAdmin = userRole === "ADMIN";
+    if (!isAdmin && mealData.provider_id !== userId) {
+        throw new Error("You are not authorized to update this meal");
     }
 
-    await prisma.category.findUniqueOrThrow({
-        where: {
-            id: payload.category_id,
-        }
-    });
-    await prisma.cuisine.findUniqueOrThrow({
-        where: {
-            id: payload.cuisine_id,
-        }
-    });
-    await prisma.dietary.findUniqueOrThrow({
-        where: {
-            id: payload.dietery_id,
-        }
-    });
+    // 3. Validate FK references only if changed
+    if (payload.category_id) {
+        await prisma.category.findUniqueOrThrow({ where: { id: payload.category_id } });
+    }
+    if (payload.cuisine_id) {
+        await prisma.cuisine.findUniqueOrThrow({ where: { id: payload.cuisine_id } });
+    }
+    if (payload.dietery_id) {
+        await prisma.dietary.findUniqueOrThrow({ where: { id: payload.dietery_id } });
+    }
 
+    // 4. Parse helpers
+    const toBool = (v: unknown): boolean | undefined => {
+        if (v === true || v === "true") return true;
+        if (v === false || v === "false") return false;
+        return undefined;
+    };
+    const toNum = (v: unknown): number | undefined => {
+        if (v === undefined || v === null || v === "") return undefined;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : undefined;
+    };
+
+    const stockNum = toNum(payload.stock);
+    const priceNum = toNum(payload.price);
+    const isAvailable = toBool(payload.is_available);
+    const isFeatured = toBool(payload.is_featured);
+
+    if (stockNum !== undefined && stockNum < 0) {
+        throw new Error("Stock cannot be negative");
+    }
+    if (priceNum !== undefined && priceNum < 0) {
+        throw new Error("Price cannot be negative");
+    }
+
+    // 5. Build scalar update data
+    const data: MealUncheckedUpdateInput = {
+        ...(payload.title !== undefined && { title: payload.title }),
+        ...(payload.description !== undefined && { description: payload.description }),
+        ...(payload.image_url !== undefined && { image_url: payload.image_url }),
+        ...(stockNum !== undefined && { stock: stockNum }),
+        ...(priceNum !== undefined && { price: priceNum }),
+        ...(isAvailable !== undefined && { is_available: isAvailable }),
+        ...(isFeatured !== undefined && { is_featured: isFeatured }),
+        ...(payload.category_id !== undefined && { category_id: payload.category_id }),
+        ...(payload.cuisine_id !== undefined && { cuisine_id: payload.cuisine_id }),
+        ...(payload.dietery_id !== undefined && { dietery_id: payload.dietery_id }),
+    };
+
+    // 6. Images upsert (undefined = untouched, [] = delete all)
+    if (payload.images !== undefined) {
+        const ownedIds = new Set(mealData.images.map((img) => img.id));
+        for (const img of payload.images) {
+            if (img.id && !ownedIds.has(img.id)) {
+                throw new Error(`Image ${img.id} does not belong to this meal`);
+            }
+        }
+
+        const toUpdate = payload.images.filter((img) => img.id);
+        const toCreate = payload.images.filter((img) => !img.id);
+        const keepIds = toUpdate.map((img) => img.id as string);
+
+        data.images = {
+            deleteMany: { id: { notIn: keepIds } },
+            ...(toUpdate.length && {
+                update: toUpdate.map((img) => ({
+                    where: { id: img.id! },
+                    data: {
+                        image_url: img.image_url,
+                        alt_text: img.alt_text ?? null,
+                        sort_order: img.sort_order ?? 0,
+                    },
+                })),
+            }),
+            ...(toCreate.length && {
+                create: toCreate.map((img, idx) => ({
+                    image_url: img.image_url,
+                    alt_text: img.alt_text ?? null,
+                    sort_order: img.sort_order ?? idx,
+                })),
+            }),
+        };
+    }
+
+    if (Object.keys(data).length === 0) {
+        throw new Error("No fields to update");
+    }
+
+    // 7. Update
     const result = await prisma.meal.update({
-        where: {
-            id: mealId
-        },
-        data: {
-            title: payload.title || mealData.title,
-            description: payload.description || mealData.description,
-            image_url: payload.image_url || mealData.image_url,
-            stock: Number(payload?.stock) || Number(mealData.stock),
-            price: Number(payload?.price) || Number(mealData.price),
-            is_available: Boolean(payload?.is_available) || Boolean(mealData.is_available),
-            category: { connect: { id: payload.category_id || mealData.category_id } },
-            cuisine: { connect: { id: payload.cuisine_id || mealData.cuisine_id } },
-            dietery: { connect: { id: payload.dietery_id || mealData.dietery_id } },
+        where: { id: mealId },
+        data,
+        include: {
+            images: { orderBy: { sort_order: "asc" } },
+            category: { select: { id: true, name: true } },
+            cuisine: { select: { id: true, name: true } },
+            dietery: { select: { id: true, name: true } },
         },
     });
 
     return result;
-}
+};
 
 const deleteMealByIdInDB = async ({ mealId }: { mealId: string }) => {
 

@@ -83,3 +83,24 @@ export interface IMealImageInput {
     alt_text?: string;
     sort_order?: number;
 }
+
+export interface IUpdateMealImagePayload {
+    id?: string | undefined;        // present → update this row; absent → create new
+    image_url: string;
+    alt_text?: string | undefined;
+    sort_order?: number | undefined;
+}
+
+export interface IUpdateMealPayload {
+    title?: string | undefined;
+    description?: string | undefined;
+    image_url?: string | undefined; // thumbnail (separate from carousel!)
+    price?: number | string | undefined;
+    stock?: number | string | undefined;
+    is_available?: boolean | string | undefined;
+    is_featured?: boolean | string | undefined;
+    category_id?: string | undefined;
+    cuisine_id?: string | undefined;
+    dietery_id?: string | undefined;
+    images?: IUpdateMealImagePayload[] | undefined; // 🆕 carousel
+}

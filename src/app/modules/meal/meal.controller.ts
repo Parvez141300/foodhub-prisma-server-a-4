@@ -112,14 +112,27 @@ const createMeal: RequestHandler = async (req, res) => {
 
 const updateMealById: RequestHandler = async (req, res) => {
     try {
+        const userId = req.user?.id as string;
+        const userRole = req.user?.role as string;
+        if (!userId) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+
         const { mealId } = req.params;
         const payload = req.body;
-        const result = await mealService.updateMealByIdInDB({ mealId: mealId as string, payload });
-        res.status(201).json(result);
+
+        const result = await mealService.updateMealByIdInDB({
+            mealId: mealId as string,
+            userId,
+            userRole,
+            payload,
+        });
+
+        res.status(200).json(result); // ✅ 200, not 201
     } catch (error: any) {
         res.status(500).json({ message: error?.message || "Internal server error" });
     }
-}
+};
 
 const deleteMealById: RequestHandler = async (req, res) => {
     try {

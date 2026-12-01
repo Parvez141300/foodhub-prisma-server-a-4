@@ -29,8 +29,8 @@ router.post(
     mealController.createMeal
 );
 router.patch(
-    "/provider/meals/:mealId",
-    authMiddleware(UserRole.PROVIDER),
+    "/user/meals/:mealId",
+    authMiddleware(UserRole.PROVIDER, UserRole.ADMIN),
     mealController.updateMealById
 );
 router.delete(

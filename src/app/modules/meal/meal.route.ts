@@ -34,8 +34,8 @@ router.patch(
     mealController.updateMealById
 );
 router.delete(
-    "/provider/meals/:mealId",
-    authMiddleware(UserRole.PROVIDER),
+    "/user/meals/:mealId",
+    authMiddleware(UserRole.PROVIDER, UserRole.ADMIN),
     mealController.deleteMealById
 );
 

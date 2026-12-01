@@ -110,37 +110,39 @@ const createMeal: RequestHandler = async (req, res) => {
     }
 }
 
-const updateMealById: RequestHandler = async (req, res) => {
-    try {
-        const userId = req.user?.id as string;
-        if (!userId) {
-            return res.status(401).json({ message: "Unauthorized" });
-        }
-
-        const { mealId } = req.params;
-        const payload = req.body;
-
-        const result = await mealService.updateMealByIdInDB({
-            mealId: mealId as string,
-            userId,
-            payload,
-        });
-
-        res.status(200).json(result); // ✅ 200, not 201
-    } catch (error: any) {
-        res.status(500).json({ message: error?.message || "Internal server error" });
+const updateMealById: RequestHandler = catchAsync(async (req, res) => {
+    const userId = req.user?.id as string;
+    if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
     }
-};
 
-const deleteMealById: RequestHandler = async (req, res) => {
-    try {
-        const { mealId } = req.params;
-        const result = await mealService.deleteMealByIdInDB({ mealId: mealId as string });
-        res.status(201).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error?.message || "Internal server error" });
+    const { mealId } = req.params;
+    const payload = req.body;
+
+    const result = await mealService.updateMealByIdInDB({
+        mealId: mealId as string,
+        userId,
+        payload,
+    });
+
+    res.status(200).json(result); // ✅ 200, not 201
+});
+
+const deleteMealById: RequestHandler = catchAsync(async (req, res) => {
+    const userId = req.user?.id as string;
+    if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
     }
-}
+
+    const { mealId } = req.params;
+
+    const result = await mealService.deleteMealByIdInDB({
+        mealId: mealId as string,
+        userId,
+    });
+
+    res.status(200).json(result); // ✅ 200, not 201
+});
 
 export const mealController = {
     getAllOrQueryMeal,

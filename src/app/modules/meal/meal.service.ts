@@ -331,7 +331,7 @@ const updateMealByIdInDB = async ({
         }
     });
 
-    if(!isExistsUser){
+    if (!isExistsUser) {
         throw new Error("User not found!!!")
     }
 
@@ -444,52 +444,53 @@ const updateMealByIdInDB = async ({
     return result;
 };
 
-const deleteMealByIdInDB = async ({ mealId }: { mealId: string }) => {
-
+const deleteMealByIdInDB = async ({
+    mealId,
+    userId,
+}: {
+    mealId: string;
+    userId: string;
+}) => {
+    // 1. Fetch meal (need provider_id for auth)
     const mealData = await prisma.meal.findUnique({
-        where: {
-            id: mealId
-        },
-        select: {
-            id: true,
-            provider_id: true,
-        }
+        where: { id: mealId },
+        select: { id: true, provider_id: true },
     });
 
-    if (!mealData?.id) {
-        return { message: "To delete Meal this meal does not exist" };
+    if (!mealData) {
+        throw new Error("Meal does not exist");
     }
 
-    const providerData = await prisma.user.findUnique({
-        where: {
-            id: mealData?.provider_id as string,
-        },
-        select: {
-            id: true,
-        }
+    // 2. Fetch user (fresh role from DB — matches update pattern)
+    const isExistsUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true },
     });
 
-    if (providerData?.id !== mealData.provider_id) {
-        return { message: "creator is not valid to delete meal's data" };
+    if (!isExistsUser) {
+        throw new Error("User not found");
     }
 
+    // 3. 🔒 Authorization — owner OR admin
+    const isAdmin = isExistsUser.role === UserRole.ADMIN;
+    if (!isAdmin && mealData.provider_id !== userId) {
+        throw new Error("You are not authorized to delete this meal");
+    }
+
+    // 4. Delete — cascade handles images / reviews / cart items / etc.
+    //    (based on onDelete: Cascade in your schema)
     const result = await prisma.meal.delete({
-        where: {
-            id: mealId
-        },
+        where: { id: mealId },
         select: {
             id: true,
             title: true,
-            category: {
-                select: {
-                    id: true,
-                    name: true,
-                }
-            },
-        }
+            image_url: true,
+            category: { select: { id: true, name: true } },
+        },
     });
+
     return result;
-}
+};
 
 export const mealService = {
     getAllOrQueryMealFromDB,

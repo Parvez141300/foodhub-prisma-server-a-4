@@ -55,8 +55,9 @@ const getMealsByProviderId: RequestHandler = async (req, res) => {
 
 const createMeal: RequestHandler = async (req, res) => {
     try {
+        const user_id = req.user?.id as string;
         const payload = req.body;
-        const result = await mealService.createMealIntoDB(payload);
+        const result = await mealService.createMealIntoDB(user_id, payload);
         res.status(201).json(result);
     } catch (error: any) {
         console.log(error.message);

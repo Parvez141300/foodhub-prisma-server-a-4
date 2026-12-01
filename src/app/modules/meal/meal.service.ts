@@ -1,7 +1,7 @@
-import { Meal } from "../../../generated/prisma/client"
+import { Meal, UserRole } from "../../../generated/prisma/client"
 import { MealWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma"
-import { IGetAllOrQueryMealPayload } from "./meal.interface";
+import { ICreateMealPayload, IGetAllOrQueryMealPayload, IMealImageInput } from "./meal.interface";
 
 const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
     const {
@@ -197,17 +197,74 @@ const getMealsByProviderIdFromDB = async (providerId: string) => {
     return result;
 }
 
-const createMealIntoDB = async (payload: Meal) => {
-    // console.log(payload);
+const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) => {
+    const user = await prisma.user.findUnique({
+        where: { id: user_id },
+        select: { id: true, role: true },
+    });
+
+    if (!user) {
+        throw new Error("User can't be found to create meal");
+    }
+
+    const isOfficial = user.role === UserRole.ADMIN;
+
     const result = await prisma.meal.create({
         data: {
-            ...payload,
-            stock: Number(payload?.stock),
-            price: Number(payload?.price),
+            // Relations / foreign keys
+            provider_id: user.id,
+            category_id: payload.category_id,
+            cuisine_id: payload.cuisine_id,
+            dietery_id: payload.dietary_id, // map dietary_id -> dietery_id
+
+            // Basic info
+            title: payload.title,
+            slug: payload.slug,
+            description: payload.description,
+
+            // Pricing & offers
+            price: Number(payload.price),
+            discount_price:
+                payload.discount_price != null ? Number(payload.discount_price) : null,
+            discount_start: payload.discount_start
+                ? new Date(payload.discount_start)
+                : null,
+            discount_end: payload.discount_end ? new Date(payload.discount_end) : null,
+
+            // Stock & stats
+            stock: Number(payload.stock),
+            sku: payload.sku ?? null,
+            is_available: payload.is_available ?? true,
+            is_featured: payload.is_featured ?? false,
+            is_official: isOfficial, // 🔒 controlled by role only
+
+            // Delivery
+            delivery_fee:
+                payload.delivery_fee != null ? Number(payload.delivery_fee) : 0,
+            delivery_time: payload.delivery_time ?? null,
+
+            // Media
+            image_url: payload.image_url,
+            tags: payload.tags ?? [],
+
+            // ✅ Only add `images` key when there are images
+            ...(payload.images?.length
+                ? {
+                    images: {
+                        create: payload.images.map((img: IMealImageInput, idx: number) => ({
+                            image_url: img.image_url,
+                            alt_text: img.alt_text ?? null,
+                            sort_order: img.sort_order ?? idx,
+                        })),
+                    },
+                }
+                : {}),
         },
+        include: { images: true },
     });
+
     return result;
-}
+};
 
 const updateMealByIdInDB = async ({ mealId, payload }: {
     mealId: string, payload: {

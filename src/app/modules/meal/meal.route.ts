@@ -23,8 +23,8 @@ router.get(
     mealController.getMealsByProviderId
 );
 router.post(
-    "/provider/meals",
-    authMiddleware(UserRole.PROVIDER),
+    "/meals",
+    authMiddleware(UserRole.PROVIDER, UserRole.ADMIN),
     mealController.createMeal
 );
 router.patch(

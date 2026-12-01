@@ -52,7 +52,7 @@ model Meal {
   wishlistItems WishlistItem[]
   cartItems     CartItem[]
   coupons       Coupon[]
-  tags          MealTag[]
+  tags          String[]
 
   @@index([provider_id])
   @@index([category_id])
@@ -74,13 +74,3 @@ model MealImage {
   @@map("meal_image")
 }
 
-model MealTag {
-  id      String @id @default(uuid())
-  meal_id String
-  tag     String // "Spicy", "Bestseller", "New"
-  meal    Meal   @relation(fields: [meal_id], references: [id], onDelete: Cascade)
-
-  @@unique([meal_id, tag])
-  @@index([tag])
-  @@map("meal_tag")
-}

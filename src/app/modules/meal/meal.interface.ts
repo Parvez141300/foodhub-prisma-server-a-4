@@ -11,3 +11,37 @@ export interface IGetAllOrQueryMealPayload {
     sort_by: string;
     sort_order: string;
 }
+
+export interface ICreateMealPayload {
+  category_id: string;
+  cuisine_id: string;
+  dietary_id: string;
+
+  title: string;
+  slug: string;
+  description: string;
+
+  price: number | string;
+  discount_price?: number | string | null;
+  discount_start?: string | Date | null;
+  discount_end?: string | Date | null;
+
+  stock: number | string;
+  sku?: string;
+  is_available?: boolean;
+  is_featured?: boolean;
+  is_official?: boolean;
+
+  delivery_fee?: number | string;
+  delivery_time?: string;
+
+  image_url: string;
+  images?: IMealImageInput[];
+  tags?: string[];
+}
+
+export interface IMealImageInput {
+  image_url: string;
+  alt_text?: string;
+  sort_order?: number;
+}

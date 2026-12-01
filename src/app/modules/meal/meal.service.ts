@@ -75,7 +75,10 @@ const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
             skip,
             take: limit,
             where,
-            orderBy: { [sort_by]: safeSortOrder },
+            orderBy: [
+                { is_official: "desc" },
+                { [sort_by]: safeSortOrder },
+            ],
             include: {
                 category: { select: { id: true, name: true } },
                 cuisine: { select: { id: true, name: true } },

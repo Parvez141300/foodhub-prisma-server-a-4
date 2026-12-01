@@ -19,8 +19,9 @@ router.get(
     mealController.getMealById
 );
 router.get(
-    "/provider/meals/:providerId",
-    mealController.getMealsByProviderId
+    "/provider/meals",
+    authMiddleware(UserRole.PROVIDER),
+    mealController.getAllOrQueryProviderMeal
 );
 router.post(
     "/meals",

@@ -2,26 +2,23 @@
 import { RequestHandler } from "express";
 import { mealService } from "./meal.service"
 import { paginationAndSortingHelper } from "../../helpers/paginationAndSortingHelper";
+import { catchAsync } from "../../middleware/catchAsync";
 
-const getAllOrQueryMeal: RequestHandler = async (req, res) => {
-    try {
-        const { search, category, cuisine, dietery, minPrice, maxPrice } = req.query;
+const getAllOrQueryMeal: RequestHandler = catchAsync(async (req, res) => {
+    const { search, category, cuisine, dietery, minPrice, maxPrice } = req.query;
 
-        const searchString = typeof search === "string" ? search : undefined;
-        const categoryString = typeof category === "string" ? category : undefined;
-        const cuisineString = typeof cuisine === "string" ? cuisine : undefined;
-        const dieteryString = typeof dietery === "string" ? dietery : undefined;
-        const minP = minPrice ? Number(minPrice) : undefined;
-        const maxP = maxPrice ? Number(maxPrice) : undefined;
+    const searchString = typeof search === "string" ? search : undefined;
+    const categoryString = typeof category === "string" ? category : undefined;
+    const cuisineString = typeof cuisine === "string" ? cuisine : undefined;
+    const dieteryString = typeof dietery === "string" ? dietery : undefined;
+    const minP = minPrice ? Number(minPrice) : undefined;
+    const maxP = maxPrice ? Number(maxPrice) : undefined;
 
-        const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
+    const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
 
-        const result = await mealService.getAllOrQueryMealFromDB({ search: searchString, category: categoryString, cuisine: cuisineString, dietery: dieteryString, minPrice: minP, maxPrice: maxP, page, limit, skip, sort_by, sort_order });
-        res.status(200).json(result);
-    } catch (error: any) {
-        res.status(500).json({ message: error?.message || "Internal server error" });
-    }
-}
+    const result = await mealService.getAllOrQueryMealFromDB({ search: searchString, category: categoryString, cuisine: cuisineString, dietery: dieteryString, minPrice: minP, maxPrice: maxP, page, limit, skip, sort_by, sort_order });
+    res.status(200).json(result);
+});
 
 const getAllFeaturedMeals: RequestHandler = async (req, res) => {
     try {
@@ -43,15 +40,48 @@ const getMealById: RequestHandler = async (req, res) => {
     }
 }
 
-const getMealsByProviderId: RequestHandler = async (req, res) => {
+const getAllOrQueryProviderMeal: RequestHandler = async (req, res) => {
     try {
-        const { providerId } = req.params;
-        const result = await mealService.getMealsByProviderIdFromDB(providerId as string);
-        res.status(201).json(result);
+        const providerId = req.user?.id as string;
+
+        const { search, category, cuisine, dietery, minPrice, maxPrice, is_available, is_featured, is_official } = req.query;
+
+        const searchString = typeof search === "string" ? search : undefined;
+        const categoryString = typeof category === "string" ? category : undefined;
+        const cuisineString = typeof cuisine === "string" ? cuisine : undefined;
+        const dieteryString = typeof dietery === "string" ? dietery : undefined;
+        const minP = minPrice ? Number(minPrice) : undefined;
+        const maxP = maxPrice ? Number(maxPrice) : undefined;
+        const isAvailable = is_available === "true" ? true : is_available === "false" ? false : undefined;
+        const isFeatured = is_featured === "true" ? true : is_featured === "false" ? false : undefined;
+        const isOfficial = is_official === "true" ? true : is_official === "false" ? false : undefined;
+
+        const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
+
+        const result = await mealService.getAllOrQueryProviderMealFromDB(
+            providerId,
+            {
+                search: searchString,
+                category: categoryString,
+                cuisine: cuisineString,
+                dietery: dieteryString,
+                minPrice: minP,
+                maxPrice: maxP,
+                is_available: isAvailable,
+                is_featured: isFeatured,
+                is_official: isOfficial,
+                page,
+                limit,
+                skip,
+                sort_by,
+                sort_order,
+            });
+
+        res.status(200).json(result);
     } catch (error: any) {
-        res.status(500).json({ message: error.message || "Internal server error" });
+        res.status(500).json({ message: error?.message || "Internal server error" });
     }
-}
+};
 
 const createMeal: RequestHandler = async (req, res) => {
     try {
@@ -90,7 +120,7 @@ export const mealController = {
     getAllOrQueryMeal,
     getAllFeaturedMeals,
     getMealById,
-    getMealsByProviderId,
+    getAllOrQueryProviderMeal,
     createMeal,
     updateMealById,
     deleteMealById,

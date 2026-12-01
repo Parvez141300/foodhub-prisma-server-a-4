@@ -1,7 +1,7 @@
 import { Meal, UserRole } from "../../../generated/prisma/client"
 import { MealWhereInput } from "../../../generated/prisma/models";
 import { prisma } from "../../lib/prisma"
-import { ICreateMealPayload, IGetAllOrQueryMealPayload, IMealImageInput } from "./meal.interface";
+import { ICreateMealPayload, IGetAllOrQueryMealPayload, IGetAllOrQueryProviderMealPayload, IMealImageInput } from "./meal.interface";
 
 const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
     const {
@@ -153,49 +153,118 @@ const getMealByIdFromDB = async (mealId: string) => {
     return result;
 }
 
-const getMealsByProviderIdFromDB = async (providerId: string) => {
+const ALLOWED_PROVIDER_SORTS = [
+    "created_at",
+    "updated_at",
+    "price",
+    "avg_rating",
+    "sold_count",
+    "stock",
+    "title",
+] as const;
+
+const getAllOrQueryProviderMealFromDB = async (
+    providerId: string,
+    payload: IGetAllOrQueryProviderMealPayload
+) => {
+    const {
+        search, category, cuisine, dietery,
+        minPrice, maxPrice,
+        is_available, is_featured, is_official,
+        page, limit, skip,
+        sort_by, sort_order,
+    } = payload;
+
     const userData = await prisma.user.findUnique({
-        where: {
-            id: providerId
-        }
+        where: { id: providerId },
+        select: { id: true, role: true },
     });
 
-    if (!userData?.id) {
-        throw new Error("This user does not exists");
-        return;
+    if (!userData) {
+        throw new Error("This user does not exist");
     }
 
-    const result = await prisma.meal.findMany({
-        where: {
-            provider_id: providerId,
-        },
-        orderBy: {
-            created_at: "desc"
-        },
-        include: {
-            category: {
-                select: {
-                    id: true,
-                    name: true,
-                }
-            },
-            cuisine: {
-                select: {
-                    id: true,
-                    name: true,
-                }
-            },
-            dietery: {
-                select: {
-                    id: true,
-                    name: true,
-                }
-            }
-        }
-    });
+    const addCondition: MealWhereInput[] = [];
 
-    return result;
-}
+    if (search) {
+        addCondition.push({
+            OR: [
+                { title: { contains: search, mode: "insensitive" } },
+                { description: { contains: search, mode: "insensitive" } },
+            ],
+        });
+    }
+    if (category) {
+        addCondition.push({
+            category_id: {
+                in: category.split(","),
+            },
+        });
+    }
+    if (cuisine) {
+        addCondition.push({
+            cuisine_id: {
+                in: cuisine.split(","),
+            },
+        });
+    }
+    if (dietery) {
+        addCondition.push({
+            dietery_id: {
+                in: dietery.split(","),
+            },
+        });
+    }
+
+    if (minPrice != null || maxPrice != null) {
+        addCondition.push({
+            price: {
+                ...(minPrice != null && { gte: minPrice }),
+                ...(maxPrice != null && { lte: maxPrice }),
+            },
+        });
+    }
+
+    if (is_available !== undefined) addCondition.push({ is_available });
+    if (is_featured !== undefined) addCondition.push({ is_featured });
+    if (is_official !== undefined) addCondition.push({ is_official });
+
+    const safeSortBy = (ALLOWED_PROVIDER_SORTS as readonly string[]).includes(sort_by)
+        ? sort_by
+        : "created_at";
+    const safeSortOrder = (sort_order ?? "desc").toLowerCase() === "asc" ? "asc" : "desc";
+
+    const where: MealWhereInput = {
+        provider_id: providerId,
+        AND: addCondition,
+    };
+
+    const [result, totalItems] = await Promise.all([
+        prisma.meal.findMany({
+            skip,
+            take: limit,
+            where,
+            orderBy: { [safeSortBy]: safeSortOrder },
+            include: {
+                images: { orderBy: { sort_order: "asc" } },
+                category: { select: { id: true, name: true } },
+                cuisine: { select: { id: true, name: true } },
+                dietery: { select: { id: true, name: true } },
+            },
+        }),
+        prisma.meal.count({ where }),
+    ]);
+
+    return {
+        data: result,
+        pagination: {
+            totalItems,
+            currentPage: page,
+            limit,
+            totalPages: Math.ceil(totalItems / limit),
+        },
+    };
+};
 
 const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) => {
     const user = await prisma.user.findUnique({
@@ -389,7 +458,7 @@ export const mealService = {
     getAllOrQueryMealFromDB,
     getAllFeaturedMealsFromDB,
     getMealByIdFromDB,
-    getMealsByProviderIdFromDB,
+    getAllOrQueryProviderMealFromDB,
     createMealIntoDB,
     updateMealByIdInDB,
     deleteMealByIdInDB,

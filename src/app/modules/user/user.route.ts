@@ -19,7 +19,7 @@ router.get(
     userController.getAllOrQueryUser
 );
 router.patch(
-    "/admin/users/:userId", 
+    "/users/:userId", 
     authMiddleware(UserRole.ADMIN), 
     userController.updateUserStatus
 );

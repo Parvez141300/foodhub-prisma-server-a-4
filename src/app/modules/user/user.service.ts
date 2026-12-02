@@ -104,40 +104,54 @@ const getAllOrQueryUsersFromDB = async (payload: IGetAllOrQueryUserPayload) => {
     };
 };
 
-const updateUserStatusInDB = async ({ userId, payload }: { userId: string, payload: Record<string, string> }) => {
+const updateUserStatusInDB = async ({
+    userId,
+    payload,
+}: {
+    userId: string;
+    payload: { is_active: string };
+}) => {
+    // 1. Fetch target user (need role to decide if status change is allowed)
     const userData = await prisma.user.findUnique({
-        where: {
-            id: userId,
-        },
-        select: {
-            id: true,
-        }
+        where: { id: userId },
+        select: { id: true, role: true },
     });
 
-    if (!userData?.id) {
-        return { message: "User not found" };
+    if (!userData) {
+        throw new Error("User not found");
     }
 
+    // 2. 🔒 ADMIN-এর status পরিবর্তন করা যাবে না
+    if (userData.role === UserRole.ADMIN) {
+        throw new Error("Admin status cannot be changed");
+    }
+
+    // 3. is_active must be provided
     if (!payload?.is_active) {
-        return { message: "user status to update data not found" };
+        throw new Error("is_active value is required");
     }
 
+    // 4. Optional — allowed values whitelist (typo/spam প্রতিরোধ)
+    const ALLOWED_STATUSES = ["ACTIVE", "INACTIVE"];
+    if (!ALLOWED_STATUSES.includes(payload.is_active)) {
+        throw new Error(`Invalid status. Allowed: ${ALLOWED_STATUSES.join(", ")}`);
+    }
+
+    // 5. Update
     const result = await prisma.user.update({
-        where: {
-            id: userId,
-        },
-        data: {
-            is_active: payload.is_active as string,
-        },
+        where: { id: userId },
+        data: { is_active: payload.is_active },
         select: {
             id: true,
             name: true,
             email: true,
             is_active: true,
+            role: true,
         },
     });
+
     return result;
-}
+};
 
 const updateUserRoleInDB = async ({ userId, role }: { userId: string, role: UserRole }) => {
     const userData = await prisma.user.findUnique({

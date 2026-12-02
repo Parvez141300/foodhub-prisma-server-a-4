@@ -6,26 +6,32 @@ import { UserRole } from "../../../generated/prisma/enums";
 const router = Router();
 
 router.get(
-    "/providers", 
+    "/providers",
     userController.getAllProvider
 );
 router.get(
-    "/providers/:providerId", 
+    "/providers/:providerId",
     userController.getProviderWithMenu
 );
 router.get(
-    "/users", 
-    authMiddleware(UserRole.ADMIN), 
+    "/users",
+    authMiddleware(UserRole.ADMIN),
     userController.getAllOrQueryUser
 );
 router.patch(
-    "/users/:userId", 
-    authMiddleware(UserRole.ADMIN), 
+    "/users/:userId",
+    authMiddleware(UserRole.ADMIN),
     userController.updateUserStatus
 );
-router.post(
-    "/user/role", 
-    userController.updateUserRole
+router.delete(
+    "/users/:userId",
+    authMiddleware(
+        UserRole.ADMIN,
+        UserRole.RIDER,
+        UserRole.PROVIDER,
+        UserRole.CUSTOMER
+    ),
+    userController.deleteUser
 );
 
 export const userRouter = router

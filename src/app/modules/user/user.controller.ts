@@ -1,6 +1,7 @@
 import { RequestHandler } from "express";
 import { userService } from "./user.service";
 import { paginationAndSortingHelper } from "../../helpers/paginationAndSortingHelper";
+import { catchAsync } from "../../middleware/catchAsync";
 
 
 const getAllProvider: RequestHandler = async (req, res) => {
@@ -22,58 +23,52 @@ const getProviderWithMenu: RequestHandler = async (req, res) => {
     }
 }
 
-const getAllOrQueryUser: RequestHandler = async (req, res) => {
-    try {
-        const { search, role, is_active } = req.query;
+const getAllOrQueryUser: RequestHandler = catchAsync(async (req, res) => {
+    const { search, role, is_active } = req.query;
 
-        const searchString = typeof search === "string" ? search : undefined;
-        const roleString = typeof role === "string" ? role : undefined;
-        const isActiveString = typeof is_active === "string" ? is_active : undefined;
+    const searchString = typeof search === "string" ? search : undefined;
+    const roleString = typeof role === "string" ? role : undefined;
+    const isActiveString = typeof is_active === "string" ? is_active : undefined;
 
-        const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
+    const { page, limit, skip, sort_by, sort_order } = paginationAndSortingHelper(req.query);
 
-        const result = await userService.getAllOrQueryUsersFromDB({
-            search: searchString,
-            role: roleString,
-            is_active: isActiveString,
-            page,
-            limit,
-            skip,
-            sort_by,
-            sort_order,
-        });
+    const result = await userService.getAllOrQueryUsersFromDB({
+        search: searchString,
+        role: roleString,
+        is_active: isActiveString,
+        page,
+        limit,
+        skip,
+        sort_by,
+        sort_order,
+    });
 
-        res.status(200).json(result);
-    } catch (error) {
-        res.status(500).json({ message: "Internal Server Error" });
-    }
-};
+    res.status(200).json(result);
+});
 
-const updateUserStatus: RequestHandler = async (req, res) => {
-    try {
-        const { userId } = req.params;
-        const payload = req.body;
-        const result = await userService.updateUserStatusInDB({ userId: userId as string, payload });
-        res.status(200).json(result);
-    } catch (error) {
-        res.status(500).json({ message: "Internal Server Error" });
-    }
-}
+const updateUserStatus: RequestHandler = catchAsync(async (req, res) => {
+    const { userId } = req.params;
+    const payload = req.body;
+    const result = await userService.updateUserStatusInDB({ userId: userId as string, payload });
+    res.status(200).json(result);
+});
 
-const updateUserRole: RequestHandler = async (req, res) => {
-    try {
-        const { userId, role } = req.body;
-        const result = await userService.updateUserRoleInDB({ userId, role });
-        res.status(201).json(result);
-    } catch (error) {
-        res.status(500).json({ message: "Internal Server Error" })
-    }
-}
+const deleteUser: RequestHandler = catchAsync(async (req, res) => {
+    const { userId } = req.params;
+    const requesterId = req.user?.id as string;
+
+    const result = await userService.deleteUserFromDB({
+        userId: userId as string,
+        requesterId,
+    });
+
+    res.status(200).json(result);
+});
 
 export const userController = {
     getAllProvider,
     getProviderWithMenu,
     getAllOrQueryUser,
     updateUserStatus,
-    updateUserRole,
+    deleteUser,
 }

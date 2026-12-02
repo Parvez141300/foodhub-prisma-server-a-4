@@ -153,31 +153,62 @@ const updateUserStatusInDB = async ({
     return result;
 };
 
-const updateUserRoleInDB = async ({ userId, role }: { userId: string, role: UserRole }) => {
-    const userData = await prisma.user.findUnique({
-        where: {
-            id: userId
-        }
+const deleteUserFromDB = async ({
+    userId,
+    requesterId,
+}: {
+    userId: string;
+    requesterId: string;
+}) => {
+    // 1. Target user fetch
+    const targetUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, role: true },
     });
-    if (!userData?.id) {
-        return { message: "This user not found!!!!" };
+
+    if (!targetUser) {
+        throw new Error("User not found");
     }
-    const result = await prisma.user.update({
-        where: {
-            id: userId
+
+    // 2. 🔒 ADMIN account কখনো delete হবে না
+    if (targetUser.role === UserRole.ADMIN) {
+        throw new Error("Admin accounts cannot be deleted");
+    }
+
+    // 3. Requester fetch (role দরকার)
+    const requester = await prisma.user.findUnique({
+        where: { id: requesterId },
+        select: { id: true, role: true },
+    });
+
+    if (!requester) {
+        throw new Error("Requester not found");
+    }
+
+    // 4. 🔒 Non-admin শুধু নিজের account delete করতে পারবে
+    const isAdmin = requester.role === UserRole.ADMIN;
+    if (!isAdmin && userId !== requesterId) {
+        throw new Error("You can only delete your own account");
+    }
+
+    // 5. Delete
+    const result = await prisma.user.delete({
+        where: { id: userId },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
         },
-        data: {
-            role: role
-        }
     });
 
     return result;
-}
+};
 
 export const userService = {
     getAllProviderFromDB,
     getProviderWithMenuFromDB,
     getAllOrQueryUsersFromDB,
     updateUserStatusInDB,
-    updateUserRoleInDB,
+    deleteUserFromDB,
 }

@@ -39,18 +39,6 @@ const getAllOrQueryMeal: RequestHandler = catchAsync(async (req, res) => {
     res.status(200).json(result);
 });
 
-const getAllFeaturedMeals: RequestHandler = catchAsync(async (req, res) => {
-    const result = await mealService.getAllFeaturedMealsFromDB();
-    res.status(201).json(result);
-});
-
-const getMealById: RequestHandler = catchAsync(async (req, res) => {
-    const { mealId } = req.params;
-
-    const result = await mealService.getMealByIdFromDB(mealId as string);
-    res.status(201).json(result);
-});
-
 const getAllOrQueryUserMeal: RequestHandler = catchAsync(async (req, res) => {
     const providerId = req.user?.id as string;
 
@@ -88,6 +76,18 @@ const getAllOrQueryUserMeal: RequestHandler = catchAsync(async (req, res) => {
         });
 
     res.status(200).json(result);
+});
+
+const getAllFeaturedMeals: RequestHandler = catchAsync(async (req, res) => {
+    const result = await mealService.getAllFeaturedMealsFromDB();
+    res.status(201).json(result);
+});
+
+const getMealById: RequestHandler = catchAsync(async (req, res) => {
+    const { mealId } = req.params;
+
+    const result = await mealService.getMealByIdFromDB(mealId as string);
+    res.status(201).json(result);
 });
 
 const createMeal: RequestHandler = catchAsync(async (req, res) => {

@@ -24,7 +24,7 @@ router.get(
     mealController.getAllOrQueryUserMeal
 );
 router.post(
-    "/meals",
+    "/user/meals",
     authMiddleware(UserRole.PROVIDER, UserRole.ADMIN),
     mealController.createMeal
 );

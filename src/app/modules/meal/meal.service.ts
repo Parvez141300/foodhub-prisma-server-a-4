@@ -248,6 +248,56 @@ const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) =>
         throw new Error("User can't be found to create meal");
     }
 
+    // 🔍 Validate title (required, length)
+    if (!payload?.title || typeof payload.title !== "string") {
+        throw new Error("Title is required");
+    }
+    const title = payload.title.trim();
+    if (title.length < 3) {
+        throw new Error("Title must be at least 3 characters long");
+    }
+    if (title.length > 250) {
+        throw new Error("Title must not exceed 250 characters");
+    }
+
+    // 🔍 Prepare optional unique values
+    const sku = payload.sku?.trim() || null;
+    const slug = payload.slug?.trim();
+
+    // 🔍 Duplicate check — title (scoped to this provider)
+    const existingTitle = await prisma.meal.findFirst({
+        where: {
+            provider_id: user.id,
+            title: { equals: title, mode: "insensitive" },
+        },
+        select: { id: true },
+    });
+    if (existingTitle) {
+        throw new Error(`You already have a meal titled "${title}"`);
+    }
+
+    // 🔍 Duplicate check — SKU (global)
+    if (sku) {
+        const existingSku = await prisma.meal.findUnique({
+            where: { sku },
+            select: { id: true },
+        });
+        if (existingSku) {
+            throw new Error(`SKU "${sku}" is already in use`);
+        }
+    }
+
+    // 🔍 Duplicate check — slug (global)
+    if (slug) {
+        const existingSlug = await prisma.meal.findUnique({
+            where: { slug },
+            select: { id: true },
+        });
+        if (existingSlug) {
+            throw new Error(`Slug "${slug}" is already in use`);
+        }
+    }
+
     const isOfficial = user.role === UserRole.ADMIN;
 
     const result = await prisma.meal.create({
@@ -256,11 +306,11 @@ const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) =>
             provider_id: user.id,
             category_id: payload.category_id,
             cuisine_id: payload.cuisine_id,
-            dietery_id: payload.dietary_id, // map dietary_id -> dietery_id
+            dietery_id: payload.dietary_id,
 
             // Basic info
-            title: payload.title,
-            slug: payload.slug,
+            title,
+            slug,
             description: payload.description,
 
             // Pricing & offers
@@ -274,10 +324,10 @@ const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) =>
 
             // Stock & stats
             stock: Number(payload.stock),
-            sku: payload.sku ?? null,
+            sku,
             is_available: payload.is_available ?? true,
             is_featured: payload.is_featured ?? false,
-            is_official: isOfficial, // 🔒 controlled by role only
+            is_official: isOfficial,
 
             // Delivery
             delivery_fee:
@@ -288,7 +338,6 @@ const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) =>
             image_url: payload.image_url,
             tags: payload.tags ?? [],
 
-            // ✅ Only add `images` key when there are images
             ...(payload.images?.length
                 ? {
                     images: {

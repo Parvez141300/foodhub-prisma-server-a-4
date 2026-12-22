@@ -83,6 +83,7 @@ const getAllOrQueryMealFromDB = async (payload: IGetAllOrQueryMealPayload) => {
                 category: { select: { id: true, name: true } },
                 cuisine: { select: { id: true, name: true } },
                 dietery: { select: { id: true, name: true } },
+                images: { orderBy: { sort_order: "asc" } },
             },
         }),
         prisma.meal.count({ where }), // ✅ reuses same where — fixes your pagination bug
@@ -119,6 +120,7 @@ const getMealByIdFromDB = async (mealId: string) => {
             category: true,
             cuisine: true,
             dietery: true,
+            images: { orderBy: { sort_order: "asc" } },
         }
     });
 

@@ -7,7 +7,9 @@ import { IGetAllOrQueryUserPayload } from "./user.interface";
 const getAllProviderFromDB = async () => {
     const result = await prisma.user.findMany({
         where: {
-            role: "PROVIDER",
+            role: {
+                in: ["PROVIDER", "ADMIN"]
+            },
         }
     });
     return result;

@@ -1,41 +1,31 @@
 import { Router } from "express";
 import { compareController } from "./compare.controller";
-import authMiddleware from "../../middleware/authMiddleware";
-import { UserRole } from "../../../generated/prisma/enums";
+import optionalAuthMiddleware from "../../middleware/optionalAuthMiddleware";
 
 const router = Router();
 
+// Guest-friendly — optionalAuthMiddleware attaches req.user if logged in,
+// but never blocks. Guests pass session_id in body/query instead.
 router.get(
-    "/compare",
-    authMiddleware(
-        UserRole.CUSTOMER,
-        UserRole.PROVIDER,
-        UserRole.ADMIN,
-        UserRole.RIDER,
-    ),
-    compareController.getAllOrQueryUserCompare
+    "/compare", 
+    optionalAuthMiddleware, 
+    compareController.getAllOrQueryCompare
 );
-
 router.post(
-    "/compare",
-    authMiddleware(
-        UserRole.CUSTOMER,
-        UserRole.PROVIDER,
-        UserRole.ADMIN,
-        UserRole.RIDER,
-    ),
+    "/compare", 
+    optionalAuthMiddleware, 
     compareController.createCompare
 );
-
 router.delete(
-    "/compare/:compareId",
-    authMiddleware(
-        UserRole.CUSTOMER,
-        UserRole.PROVIDER,
-        UserRole.ADMIN,
-        UserRole.RIDER,
-    ),
+    "/compare/:compareId", 
+    optionalAuthMiddleware, 
     compareController.deleteCompareItem
+);
+
+// Merge endpoint — no auth middleware needed, but validate user_id exists
+router.post(
+    "/compare/merge", 
+    compareController.mergeGuestCompare
 );
 
 export const compareRouter = router;

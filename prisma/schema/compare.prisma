@@ -1,11 +1,14 @@
 model Compare {
-    id      String @id @default(uuid())
-    user_id String @unique
+    id String @id @default(uuid())
+
+    // Identity: exactly one of these will be set per row
+    user_id    String? @unique // logged-in user
+    session_id String? @unique // guest session
 
     created_at DateTime @default(now())
     updated_at DateTime @updatedAt
 
-    user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+    user User? @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
     compareItems CompareItem[]
 

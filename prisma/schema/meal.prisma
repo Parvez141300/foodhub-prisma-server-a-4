@@ -52,6 +52,7 @@ model Meal {
   wishlistItems WishlistItem[]
   cartItems     CartItem[]
   coupons       Coupon[]
+  compareItems  CompareItem[]
   tags          String[]
 
   @@index([provider_id])
@@ -73,4 +74,3 @@ model MealImage {
   @@index([meal_id])
   @@map("meal_image")
 }
-

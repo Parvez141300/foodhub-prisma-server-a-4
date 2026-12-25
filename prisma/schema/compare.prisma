@@ -1,0 +1,28 @@
+model Compare {
+    id      String @id @default(uuid())
+    user_id String @unique
+
+    created_at DateTime @default(now())
+    updated_at DateTime @updatedAt
+
+    user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    compareItems CompareItem[]
+
+    @@map("compare")
+}
+
+model CompareItem {
+    id         String @id @default(uuid())
+    compare_id String
+    meal_id    String
+
+    created_at DateTime @default(now())
+
+    compare Compare @relation(fields: [compare_id], references: [id], onDelete: Cascade)
+    meal    Meal    @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+
+    @@unique([compare_id, meal_id])
+    @@index([meal_id])
+    @@map("compare_item")
+}

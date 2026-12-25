@@ -4,7 +4,7 @@ export interface IGetAllOrQueryUserComparePayload {
     limit: number;
     skip: number;
     sort_by: string;
-    sort_order: "asc" | "desc";
+    sort_order: "asc" | "desc" | string;
 }
 
 export interface IDeleteUserCompareItemPayload {

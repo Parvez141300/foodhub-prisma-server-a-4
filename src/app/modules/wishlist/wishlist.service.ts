@@ -20,7 +20,7 @@ const getAllOrQueryUserWishlistFromDB = async (userId: string, payload: IGetAllO
         { title: { contains: search, mode: "insensitive" } } :
         {};
 
-    const result = await prisma.wishlist.findFirst({
+    const result = await prisma.wishlist.findUnique({
         where: {
             user_id: userId
         },

@@ -16,6 +16,8 @@ model WishlistItem {
   wishlist_id String
   meal_id     String
 
+  created_at DateTime @default(now())
+
   wishlist Wishlist @relation(fields: [wishlist_id], references: [id], onDelete: Cascade)
   meal     Meal     @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "wishlist_item" ADD COLUMN     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;

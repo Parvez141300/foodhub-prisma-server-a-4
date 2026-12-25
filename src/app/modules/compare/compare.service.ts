@@ -149,10 +149,11 @@ const createCompareInDB = async (
   if (count >= MAX_COMPARE_ITEMS) {
     throw new Error(`You can compare up to ${MAX_COMPARE_ITEMS} meals at once`);
   }
-
-  return prisma.compareItem.create({
+  const result = await prisma.compareItem.create({
     data: { compare_id: compare.id, meal_id },
   });
+
+  return result;
 };
 
 // ============================================================

@@ -1,6 +1,6 @@
 export interface IGetReviewsPayload {
     search?: string;
-    sort_by?: "newest" | "oldest" | "highest" | "lowest";
+    sort_by?: "newest" | "oldest" | "highest" | "lowest" | string;
     page: number;
     limit: number;
     skip: number;

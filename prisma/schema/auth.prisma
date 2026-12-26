@@ -25,7 +25,6 @@ model User {
   wallet     Wallet?
   cart       Cart?
   wishlist   Wishlist?
-  compare    Compare?
   refunds    Refund[]
 
   @@unique([email])

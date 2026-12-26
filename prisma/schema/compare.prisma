@@ -1,31 +1,26 @@
 model Compare {
-    id String @id @default(uuid())
+  id         String @id @default(uuid())
+  session_id String @unique
 
-    // Identity: exactly one of these will be set per row
-    user_id    String? @unique // logged-in user
-    session_id String? @unique // guest session
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
-    created_at DateTime @default(now())
-    updated_at DateTime @updatedAt
+  compareItems CompareItem[]
 
-    user User? @relation(fields: [user_id], references: [id], onDelete: Cascade)
-
-    compareItems CompareItem[]
-
-    @@map("compare")
+  @@map("compare")
 }
 
 model CompareItem {
-    id         String @id @default(uuid())
-    compare_id String
-    meal_id    String
+  id         String @id @default(uuid())
+  compare_id String
+  meal_id    String
 
-    created_at DateTime @default(now())
+  created_at DateTime @default(now())
 
-    compare Compare @relation(fields: [compare_id], references: [id], onDelete: Cascade)
-    meal    Meal    @relation(fields: [meal_id], references: [id], onDelete: Cascade)
+  compare Compare @relation(fields: [compare_id], references: [id], onDelete: Cascade)
+  meal    Meal    @relation(fields: [meal_id], references: [id], onDelete: Cascade)
 
-    @@unique([compare_id, meal_id])
-    @@index([meal_id])
-    @@map("compare_item")
+  @@unique([compare_id, meal_id])
+  @@index([meal_id])
+  @@map("compare_item")
 }

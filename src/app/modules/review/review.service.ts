@@ -7,8 +7,7 @@ import {
 } from "./review.interface";
 
 // ============================================================
-// Helper — recompute Meal.avg_rating + total_reviews from root reviews
-// Must run inside a transaction so review + stats stay in sync
+// Helper — recompute Meal.avg_rating + total_reviews
 // ============================================================
 const recomputeMealStats = async (
     tx: Prisma.TransactionClient,
@@ -30,7 +29,8 @@ const recomputeMealStats = async (
 };
 
 // ============================================================
-// GET — all reviews for a meal (paginated, nested replies)
+// GET — flat fetch + tree build + paginated roots
+// Supports ANY nesting depth (customer → admin → customer → ...)
 // ============================================================
 const getAllReviewByMealIdFromDB = async (
     mealId: string,
@@ -41,45 +41,56 @@ const getAllReviewByMealIdFromDB = async (
     const meal = await prisma.meal.findUnique({ where: { id: mealId } });
     if (!meal) throw new Error("Meal not found");
 
-    const orderBy: Prisma.ReviewOrderByWithRelationInput =
-        sort_by === "highest"
-            ? { rating: "desc" }
-            : sort_by === "lowest"
-                ? { rating: "asc" }
-                : sort_by === "oldest"
-                    ? { created_at: "asc" }
-                    : { created_at: "desc" };
-
-    const searchFilter = search
-        ? { comment: { contains: search, mode: "insensitive" as const } }
-        : {};
-
-    const reviews = await prisma.review.findMany({
-        where: {
-            meal_id: mealId,
-            parent_id: null,
-            ...searchFilter,
-        },
+    // 1. Fetch ALL reviews for this meal in one query (chronological)
+    const allReviews = await prisma.review.findMany({
+        where: { meal_id: mealId },
         include: {
             user: { select: { id: true, name: true, image: true, role: true } },
-            replies: {
-                include: {
-                    user: { select: { id: true, name: true, image: true, role: true } },
-                },
-                orderBy: { created_at: "asc" },
-            },
         },
-        orderBy,
-        take: limit,
-        skip,
+        orderBy: { created_at: "asc" },
     });
 
-    const totalItems = await prisma.review.count({
-        where: { meal_id: mealId, parent_id: null, ...searchFilter },
+    // 2. Filter roots + search
+    const roots = allReviews.filter((r) => !r.parent_id);
+    const matchingRoots = search
+        ? roots.filter((r) =>
+            r.comment.toLowerCase().includes(search.toLowerCase())
+        )
+        : roots;
+
+    // 3. Sort roots
+    const sortedRoots = [...matchingRoots].sort((a, b) => {
+        if (sort_by === "highest") return (b.rating ?? 0) - (a.rating ?? 0);
+        if (sort_by === "lowest") return (a.rating ?? 0) - (b.rating ?? 0);
+        if (sort_by === "oldest")
+            return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        // newest (default)
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
+
+    // 4. Paginate root reviews
+    const paginatedRoots = sortedRoots.slice(skip, skip + limit);
+    const totalItems = matchingRoots.length;
+
+    // 5. Build tree from ALL reviews (unlimited depth)
+    type TreeNode = (typeof allReviews)[number] & { replies: TreeNode[] };
+    const reviewMap = new Map<string, TreeNode>();
+    allReviews.forEach((r) => reviewMap.set(r.id, { ...r, replies: [] }));
+
+    allReviews.forEach((r) => {
+        if (r.parent_id) {
+            const parent = reviewMap.get(r.parent_id);
+            if (parent) parent.replies.push(reviewMap.get(r.id)!);
+        }
+    });
+
+    // 6. Return tree rooted at the paginated roots
+    const data = paginatedRoots
+        .map((r) => reviewMap.get(r.id))
+        .filter(Boolean);
 
     return {
-        data: reviews,
+        data,
         pagination: {
             page,
             limit,
@@ -90,9 +101,7 @@ const getAllReviewByMealIdFromDB = async (
 };
 
 // ============================================================
-// CREATE — any authenticated user can post a review or reply
-//   - Root review: rating REQUIRED (1–5)
-//   - Reply: rating must be null/omitted, single-level only
+// CREATE — root review OR reply (any depth, any role)
 // ============================================================
 const createReviewInDB = async (payload: ICreateReviewPayload) => {
     const { author_id, rating, comment, parent_id } = payload;
@@ -104,7 +113,7 @@ const createReviewInDB = async (payload: ICreateReviewPayload) => {
 
     const isReply = !!parent_id;
 
-    // ---- rating rules (data integrity, not role-based) ----
+    // Rating rules (data integrity, not role-based)
     if (isReply) {
         if (rating !== null && rating !== undefined) {
             throw new Error("Replies cannot have a rating");
@@ -119,7 +128,6 @@ const createReviewInDB = async (payload: ICreateReviewPayload) => {
         }
     }
 
-    // ---- transaction: create + recompute meal stats ----
     return prisma.$transaction(async (tx) => {
         let mealId = payload.meal_id ?? "";
 
@@ -128,10 +136,8 @@ const createReviewInDB = async (payload: ICreateReviewPayload) => {
                 where: { id: parent_id! },
             });
             if (!parent) throw new Error("Parent review not found");
-            if (parent.parent_id) {
-                throw new Error("Cannot reply to a reply");
-            }
-            mealId = parent.meal_id; // never trust client-supplied meal_id
+            // ❌ REMOVED: `Cannot reply to a reply` — nested replies are now allowed
+            mealId = parent.meal_id; // derive from parent
         }
 
         const meal = await tx.meal.findUnique({ where: { id: mealId } });
@@ -150,7 +156,6 @@ const createReviewInDB = async (payload: ICreateReviewPayload) => {
             },
         });
 
-        // Only root reviews affect meal stats
         if (!isReply) {
             await recomputeMealStats(tx, mealId);
         }
@@ -160,16 +165,14 @@ const createReviewInDB = async (payload: ICreateReviewPayload) => {
 };
 
 // ============================================================
-// UPDATE — author-only, comment and (for root reviews) rating
+// UPDATE — author-only
 // ============================================================
 const updateReviewInDB = async (
     reviewId: string,
     userId: string,
     payload: IUpdateReviewPayload
 ) => {
-    const review = await prisma.review.findUnique({
-        where: { id: reviewId },
-    });
+    const review = await prisma.review.findUnique({ where: { id: reviewId } });
     if (!review) throw new Error("Review not found");
 
     if (review.author_id !== userId) {
@@ -183,7 +186,6 @@ const updateReviewInDB = async (
         updateData.comment = payload.comment.trim();
     }
 
-    // Rating only for root reviews
     if (!review.parent_id && payload.rating !== undefined) {
         const ratingNum = Number(payload.rating);
         if (!Number.isFinite(ratingNum) || ratingNum < 1 || ratingNum > 5) {
@@ -210,12 +212,10 @@ const updateReviewInDB = async (
 };
 
 // ============================================================
-// DELETE — author-only. Root review delete cascades its replies
+// DELETE — author-only (cascades all descendants)
 // ============================================================
 const deleteReviewInDB = async (reviewId: string, userId: string) => {
-    const review = await prisma.review.findUnique({
-        where: { id: reviewId },
-    });
+    const review = await prisma.review.findUnique({ where: { id: reviewId } });
     if (!review) throw new Error("Review not found");
 
     if (review.author_id !== userId) {

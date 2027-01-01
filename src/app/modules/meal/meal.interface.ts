@@ -1,3 +1,55 @@
+export interface IGetAllOrQueryMealPayload {
+    search: string | undefined;
+    category: string | undefined;
+    cuisine: string | undefined;
+    dietery: string | undefined;
+    minPrice: number | undefined;
+    maxPrice: number | undefined;
+    is_available: boolean | undefined;
+    is_featured: boolean | undefined;
+    is_official: boolean | undefined;
+    page: number;
+    limit: number;
+    skip: number;
+    sort_by: string;
+    sort_order: string;
+}
+
+// meal.interface.ts
+export interface IGetAllOrQueryProviderMealPayload {
+    search: string | undefined;
+    category: string | undefined;
+    cuisine: string | undefined;
+    dietery: string | undefined;
+    minPrice: number | undefined;
+    maxPrice: number | undefined;
+    is_available: boolean | undefined;
+    is_featured: boolean | undefined;
+    is_official: boolean | undefined;
+    page: number;
+    limit: number;
+    skip: number;
+    sort_by: string;
+    sort_order: string;
+}
+
+export interface IGetAllOrQueryAdminMealPayload {
+    search: string | undefined;
+    category: string | undefined;
+    cuisine: string | undefined;
+    dietery: string | undefined;
+    minPrice: number | undefined;
+    maxPrice: number | undefined;
+    is_available: boolean | undefined;
+    is_featured: boolean | undefined;
+    is_official: boolean | undefined;
+    page: number;
+    limit: number;
+    skip: number;
+    sort_by: string;
+    sort_order: string;
+}
+
 // meal.interface.ts
 
 export interface IMealImageInput {

@@ -240,33 +240,162 @@ const getAllOrQueryUserMealFromDB = async (
     };
 };
 
-const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) => {
+// ---------- Helpers ----------
+const slugify = (text: string): string =>
+    text
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/[\s_-]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+
+const validateSlug = (slug: string): string => {
+    const cleaned = slug.trim().toLowerCase();
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleaned)) {
+        throw new Error(
+            "Slug must be lowercase alphanumeric with single dashes only"
+        );
+    }
+    if (cleaned.length < 3 || cleaned.length > 120) {
+        throw new Error("Slug must be between 3 and 120 characters");
+    }
+    return cleaned;
+};
+
+const toBool = (v: unknown): boolean | undefined => {
+    if (v === true || v === "true") return true;
+    if (v === false || v === "false") return false;
+    return undefined;
+};
+
+const toNum = (v: unknown): number | undefined => {
+    if (v === undefined || v === null || v === "") return undefined;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : undefined;
+};
+
+const parseDate = (v: unknown, field: string): Date | null => {
+    if (v === undefined || v === null || v === "") return null;
+    const d = new Date(v as string);
+    if (isNaN(d.getTime())) throw new Error(`Invalid ${field}`);
+    return d;
+};
+
+// ============================================================
+// CREATE
+// ============================================================
+const createMealIntoDB = async (
+    user_id: string,
+    payload: ICreateMealPayload
+) => {
+    // 1. User check
     const user = await prisma.user.findUnique({
         where: { id: user_id },
         select: { id: true, role: true },
     });
+    if (!user) throw new Error("User can't be found to create meal");
 
-    if (!user) {
-        throw new Error("User can't be found to create meal");
-    }
-
-    // 🔍 Validate title (required, length)
+    // 2. Title
     if (!payload?.title || typeof payload.title !== "string") {
         throw new Error("Title is required");
     }
     const title = payload.title.trim();
-    if (title.length < 3) {
-        throw new Error("Title must be at least 3 characters long");
-    }
-    if (title.length > 250) {
-        throw new Error("Title must not exceed 250 characters");
+    if (title.length < 3 || title.length > 250) {
+        throw new Error("Title must be between 3 and 250 characters");
     }
 
-    // 🔍 Prepare optional unique values
+    // 3. Description
+    if (!payload.description || typeof payload.description !== "string") {
+        throw new Error("Description is required");
+    }
+    const description = payload.description.trim();
+    if (description.length < 10) {
+        throw new Error("Description must be at least 10 characters");
+    }
+
+    // 4. Price & Stock
+    const price = Number(payload.price);
+    if (!Number.isFinite(price) || price < 0) {
+        throw new Error("A valid non-negative price is required");
+    }
+    const stock = Number(payload.stock);
+    if (!Number.isFinite(stock) || stock < 0) {
+        throw new Error("A valid non-negative stock is required");
+    }
+
+    // 5. Discount validation
+    let discount_price: number | null = null;
+    if (payload.discount_price !== undefined && payload.discount_price !== null && payload.discount_price !== "") {
+        discount_price = Number(payload.discount_price);
+        if (!Number.isFinite(discount_price) || discount_price < 0) {
+            throw new Error("Invalid discount_price");
+        }
+        if (discount_price >= price) {
+            throw new Error("discount_price must be less than price");
+        }
+    }
+
+    let discount_start: Date | null = null;
+    let discount_end: Date | null = null;
+    if (discount_price !== null) {
+        discount_start = parseDate(payload.discount_start, "discount_start");
+        discount_end = parseDate(payload.discount_end, "discount_end");
+        if (!discount_start || !discount_end) {
+            throw new Error(
+                "discount_start and discount_end are required when discount_price is set"
+            );
+        }
+        if (discount_end <= discount_start) {
+            throw new Error("discount_end must be after discount_start");
+        }
+    }
+
+    // 6. Delivery fee
+    const delivery_fee =
+        payload.delivery_fee !== undefined && payload.delivery_fee !== null
+            ? Number(payload.delivery_fee)
+            : 0;
+    if (!Number.isFinite(delivery_fee) || delivery_fee < 0) {
+        throw new Error("Invalid delivery_fee");
+    }
+
+    // 7. Slug — validate or auto-generate
+    let slug: string;
+    if (payload.slug) {
+        slug = validateSlug(payload.slug);
+    } else {
+        const base = slugify(title);
+        if (!base || base.length < 3) {
+            throw new Error("Could not generate slug from title; provide slug explicitly");
+        }
+        slug = base;
+        // Retry on collision (max 5)
+        let attempts = 0;
+        while (
+            await prisma.meal.findUnique({ where: { slug }, select: { id: true } })
+        ) {
+            attempts++;
+            if (attempts > 5) {
+                throw new Error("Could not generate unique slug; please provide one");
+            }
+            slug = `${base}-${Math.random().toString(36).slice(2, 6)}`;
+        }
+    }
+
+    // 8. SKU
     const sku = payload.sku?.trim() || null;
-    const slug = payload.slug?.trim();
 
-    // 🔍 Duplicate check — title (scoped to this provider)
+    // 9. FK validation
+    const [category, cuisine, dietary] = await Promise.all([
+        prisma.category.findUnique({ where: { id: payload.category_id }, select: { id: true } }),
+        prisma.cuisine.findUnique({ where: { id: payload.cuisine_id }, select: { id: true } }),
+        prisma.dietary.findUnique({ where: { id: payload.dietery_id }, select: { id: true } }),
+    ]);
+    if (!category) throw new Error("Invalid category_id");
+    if (!cuisine) throw new Error("Invalid cuisine_id");
+    if (!dietary) throw new Error("Invalid dietery_id");
+
+    // 10. Duplicate checks
     const existingTitle = await prisma.meal.findFirst({
         where: {
             provider_id: user.id,
@@ -278,81 +407,75 @@ const createMealIntoDB = async (user_id: string, payload: ICreateMealPayload) =>
         throw new Error(`You already have a meal titled "${title}"`);
     }
 
-    // 🔍 Duplicate check — SKU (global)
     if (sku) {
         const existingSku = await prisma.meal.findUnique({
             where: { sku },
             select: { id: true },
         });
-        if (existingSku) {
-            throw new Error(`SKU "${sku}" is already in use`);
-        }
+        if (existingSku) throw new Error(`SKU "${sku}" is already in use`);
     }
 
-    // 🔍 Duplicate check — slug (global)
-    if (slug) {
+    // (slug collision already handled above; final check for user-provided slug)
+    if (payload.slug) {
         const existingSlug = await prisma.meal.findUnique({
             where: { slug },
             select: { id: true },
         });
-        if (existingSlug) {
-            throw new Error(`Slug "${slug}" is already in use`);
-        }
+        if (existingSlug) throw new Error(`Slug "${slug}" is already in use`);
     }
 
-    const isOfficial = user.role === UserRole.ADMIN;
+    // 11. is_official — server-controlled
+    const is_official = user.role === UserRole.ADMIN;
 
-    const result = await prisma.meal.create({
-        data: {
-            // Relations / foreign keys
-            provider_id: user.id,
-            category_id: payload.category_id,
-            cuisine_id: payload.cuisine_id,
-            dietery_id: payload.dietary_id,
+    // 12. Atomic create
+    const result = await prisma.$transaction(async (tx) => {
+        return tx.meal.create({
+            data: {
+                provider_id: user.id,
+                category_id: payload.category_id,
+                cuisine_id: payload.cuisine_id,
+                dietery_id: payload.dietery_id,
 
-            // Basic info
-            title,
-            slug,
-            description: payload.description,
+                title,
+                slug,
+                description,
 
-            // Pricing & offers
-            price: Number(payload.price),
-            discount_price:
-                payload.discount_price != null ? Number(payload.discount_price) : null,
-            discount_start: payload.discount_start
-                ? new Date(payload.discount_start)
-                : null,
-            discount_end: payload.discount_end ? new Date(payload.discount_end) : null,
+                price,
+                discount_price,
+                discount_start,
+                discount_end,
 
-            // Stock & stats
-            stock: Number(payload.stock),
-            sku,
-            is_available: payload.is_available ?? true,
-            is_featured: payload.is_featured ?? false,
-            is_official: isOfficial,
+                stock,
+                sku,
+                is_available: payload.is_available ?? true,
+                is_featured: payload.is_featured ?? false,
+                is_official,
 
-            // Delivery
-            delivery_fee:
-                payload.delivery_fee != null ? Number(payload.delivery_fee) : 0,
-            delivery_time: payload.delivery_time ?? null,
+                delivery_fee,
+                delivery_time: payload.delivery_time?.trim() || null,
 
-            // Media
-            image_url: payload.image_url,
-            tags: payload.tags ?? [],
+                image_url: payload.image_url,
+                tags: payload.tags ?? [],
 
-            ...(payload.images?.length
-                ? {
-                    images: {
-                        create: payload.images.map((img: IMealImageInput, idx: number) => ({
-                            image_url: img.image_url,
-                            alt_text: img.alt_text ?? null,
-                            sort_order: img.sort_order ?? idx,
-                        })),
-                    },
-                }
-                : {}),
-        },
-        include: { images: true },
+                ...(payload.images?.length
+                    ? {
+                        images: {
+                            create: payload.images.map((img, idx) => ({
+                                image_url: img.image_url,
+                                alt_text: img.alt_text ?? null,
+                                sort_order: img.sort_order ?? idx,
+                            })),
+                        },
+                    }
+                    : {}),
+            },
+            include: {
+                images: { orderBy: { sort_order: "asc" } },
+                category: { select: { id: true, name: true } },
+                cuisine: { select: { id: true, name: true } },
+                dietery: { select: { id: true, name: true } },
+            },
+        });
     });
 
     return result;

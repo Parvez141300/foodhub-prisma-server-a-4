@@ -106,21 +106,27 @@ const createMeal: RequestHandler = catchAsync(async (req, res) => {
 });
 
 const updateMealById: RequestHandler = catchAsync(async (req, res) => {
-    const userId = req.user?.id as string;
+    const userId = req.user?.id;
     if (!userId) {
-        return res.status(401).json({ message: "Unauthorized" });
+        return res.status(401).json({ success: false, message: "Unauthorized" });
     }
 
     const { mealId } = req.params;
-    const payload = req.body;
+    if (!mealId) {
+        return res.status(400).json({ success: false, message: "mealId is required" });
+    }
 
     const result = await mealService.updateMealByIdInDB({
         mealId: mealId as string,
         userId,
-        payload,
+        payload: req.body,
     });
 
-    res.status(200).json(result); // ✅ 200, not 201
+    res.status(200).json({
+        success: true,
+        message: "Meal updated successfully",
+        data: result,
+    });
 });
 
 const deleteMealById: RequestHandler = catchAsync(async (req, res) => {

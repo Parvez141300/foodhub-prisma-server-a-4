@@ -91,10 +91,18 @@ const getMealById: RequestHandler = catchAsync(async (req, res) => {
 });
 
 const createMeal: RequestHandler = catchAsync(async (req, res) => {
-    const user_id = req.user?.id as string;
-    const payload = req.body;
-    const result = await mealService.createMealIntoDB(user_id, payload);
-    res.status(201).json(result);
+    const userId = req.user?.id;
+    if (!userId) {
+        return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const result = await mealService.createMealIntoDB(userId, req.body);
+
+    res.status(201).json({
+        success: true,
+        message: "Meal created successfully",
+        data: result,
+    });
 });
 
 const updateMealById: RequestHandler = catchAsync(async (req, res) => {

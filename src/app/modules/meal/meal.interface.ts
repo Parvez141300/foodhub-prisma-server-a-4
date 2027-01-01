@@ -1,62 +1,25 @@
-export interface IGetAllOrQueryMealPayload {
-    search: string | undefined;
-    category: string | undefined;
-    cuisine: string | undefined;
-    dietery: string | undefined;
-    minPrice: number | undefined;
-    maxPrice: number | undefined;
-    is_available: boolean | undefined;
-    is_featured: boolean | undefined;
-    is_official: boolean | undefined;
-    page: number;
-    limit: number;
-    skip: number;
-    sort_by: string;
-    sort_order: string;
-}
-
 // meal.interface.ts
-export interface IGetAllOrQueryProviderMealPayload {
-    search: string | undefined;
-    category: string | undefined;
-    cuisine: string | undefined;
-    dietery: string | undefined;
-    minPrice: number | undefined;
-    maxPrice: number | undefined;
-    is_available: boolean | undefined;
-    is_featured: boolean | undefined;
-    is_official: boolean | undefined;
-    page: number;
-    limit: number;
-    skip: number;
-    sort_by: string;
-    sort_order: string;
+
+export interface IMealImageInput {
+    image_url: string;
+    alt_text?: string;
+    sort_order?: number;
 }
 
-export interface IGetAllOrQueryAdminMealPayload {
-    search: string | undefined;
-    category: string | undefined;
-    cuisine: string | undefined;
-    dietery: string | undefined;
-    minPrice: number | undefined;
-    maxPrice: number | undefined;
-    is_available: boolean | undefined;
-    is_featured: boolean | undefined;
-    is_official: boolean | undefined;
-    page: number;
-    limit: number;
-    skip: number;
-    sort_by: string;
-    sort_order: string;
+export interface IUpdateMealImagePayload {
+    id?: string;           // present → update; absent → create new
+    image_url: string;
+    alt_text?: string;
+    sort_order?: number;
 }
 
 export interface ICreateMealPayload {
     category_id: string;
     cuisine_id: string;
-    dietary_id: string;
+    dietery_id: string;          // 🔧 was "dietary_id" — aligned with DB
 
     title: string;
-    slug: string;
+    slug?: string;               // 🔧 optional — auto-generated from title
     description: string;
 
     price: number | string;
@@ -68,7 +31,7 @@ export interface ICreateMealPayload {
     sku?: string;
     is_available?: boolean;
     is_featured?: boolean;
-    is_official?: boolean;
+    // 🔧 removed is_official — always server-controlled
 
     delivery_fee?: number | string;
     delivery_time?: string;
@@ -78,29 +41,29 @@ export interface ICreateMealPayload {
     tags?: string[];
 }
 
-export interface IMealImageInput {
-    image_url: string;
-    alt_text?: string;
-    sort_order?: number;
-}
-
-export interface IUpdateMealImagePayload {
-    id?: string | undefined;        // present → update this row; absent → create new
-    image_url: string;
-    alt_text?: string | undefined;
-    sort_order?: number | undefined;
-}
-
 export interface IUpdateMealPayload {
-    title?: string | undefined;
-    description?: string | undefined;
-    image_url?: string | undefined; // thumbnail (separate from carousel!)
-    price?: number | string | undefined;
-    stock?: number | string | undefined;
-    is_available?: boolean | string | undefined;
-    is_featured?: boolean | string | undefined;
-    category_id?: string | undefined;
-    cuisine_id?: string | undefined;
-    dietery_id?: string | undefined;
-    images?: IUpdateMealImagePayload[] | undefined; // 🆕 carousel
+    category_id?: string;
+    cuisine_id?: string;
+    dietery_id?: string;
+
+    title?: string;
+    slug?: string;                     // 🔧 added
+    description?: string;
+    image_url?: string;
+
+    price?: number | string;
+    discount_price?: number | string | null;   // 🔧 added
+    discount_start?: string | Date | null;     // 🔧 added
+    discount_end?: string | Date | null;       // 🔧 added
+
+    stock?: number | string;
+    sku?: string | null;               // 🔧 added
+    is_available?: boolean | string;
+    is_featured?: boolean | string;
+
+    delivery_fee?: number | string;    // 🔧 added
+    delivery_time?: string | null;     // 🔧 added
+
+    tags?: string[];                   // 🔧 added
+    images?: IUpdateMealImagePayload[];
 }

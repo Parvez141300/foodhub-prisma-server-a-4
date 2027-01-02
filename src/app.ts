@@ -16,6 +16,7 @@ import { wishListRouter } from "./app/modules/wishlist/wishlist.route";
 import { globalErrorHandlerMiddleware } from "./app/middleware/globalErrorHandlerMiddleware";
 import { notFoundMiddleware } from "./app/middleware/notFoundMiddleware";
 import { compareRouter } from "./app/modules/compare/compare.route";
+import { couponRouter } from "./app/modules/coupon/coupon.route";
 
 export const app : Application = express();
 
@@ -41,6 +42,7 @@ app.use("/api/admin", dietaryRouter);
 app.use("/api", cartRouter);
 app.use("/api", wishListRouter);
 app.use("/api", compareRouter);
+app.use("/api", couponRouter);
 
 app.get('/', (req, res) => {
   res.send('FoodHub server is running');

@@ -72,4 +72,4 @@ router.post(
     couponController.validateCoupon
 );
 
-export const couponRoutes = router;
+export const couponRouter = router;
